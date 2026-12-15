@@ -38,9 +38,9 @@ class ProfileMigrationsTest {
     }
 
     @Test
-    fun `registers exactly migrations 2 to 3 and 3 to 4`() {
+    fun `registers migrations 2 to 3, 3 to 4, and 5 to 6`() {
         val ranges = ProfileMigrations.ALL.map { it.startVersion to it.endVersion }
-        assertThat(ranges).containsExactly(2 to 3, 3 to 4).inOrder()
+        assertThat(ranges).containsExactly(2 to 3, 3 to 4, 5 to 6).inOrder()
     }
 
     @Test
@@ -244,5 +244,116 @@ class ProfileMigrationsTest {
             "idleSlotsPerBucket", "remoteUrl", "isSelected", "createdAt"
         )
         assertThat(ProfileMigrations.migrationSql3To4(full16)).isEmpty()
+    }
+
+    @Test
+    fun `migrationSql5To6 is a no-op when remoteUrl is already absent`() {
+        val v6Cols = setOf(
+            "id", "name", "debugTiming", "socksHost", "socksPort", "socksUser", "socksPass",
+            "googleHost", "sniJson", "scriptKeysText", "tunnelKey", "coalesceStepMs",
+            "idleSlotsPerBucket", "subscriptionId", "isSelected", "createdAt"
+        )
+        assertThat(ProfileMigrations.migrationSql5To6(v6Cols)).isEmpty()
+    }
+
+    @Test
+    fun `full v2 to v6 chain drops remoteUrl and preserves profiles and subscriptions`() {
+        val schemaJson = File("schemas/com.gooserelay.gooserelayvpn.data.local.AppDatabase/2.json")
+            .readText()
+        val createSql = JSONObject(schemaJson)
+            .getJSONObject("database")
+            .getJSONArray("entities")
+            .getJSONObject(0)
+            .getString("createSql")
+            .replace("\${TABLE_NAME}", "profiles")
+
+        openMemoryDb().use { conn ->
+            exec(conn, createSql)
+            exec(
+                conn,
+                "INSERT INTO profiles (name, debugTiming, socksHost, socksPort, googleHost, " +
+                    "sniJson, scriptKeysText, tunnelKey, isSelected, createdAt) " +
+                    "VALUES ('legacy_v2', 1, '10.0.0.1', 1088, '216.239.38.120', '[\"www.google.com\"]', 'sk1', 'tk1', 1, 100)"
+            )
+
+            // 2 -> 3 -> 4
+            ProfileMigrations.migrationSql2To3(existingColumns(conn)).forEach { exec(conn, it) }
+            ProfileMigrations.migrationSql3To4(existingColumns(conn)).forEach { exec(conn, it) }
+
+            // 4 -> 5 (mirrors Room AutoMigration 4->5)
+            exec(conn, "ALTER TABLE `profiles` ADD COLUMN `subscriptionId` INTEGER DEFAULT NULL")
+            exec(
+                conn,
+                "CREATE TABLE IF NOT EXISTS `subscriptions` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `url` TEXT NOT NULL, `lastUpdated` INTEGER NOT NULL)"
+            )
+            exec(
+                conn,
+                "INSERT INTO subscriptions (id, name, url, lastUpdated) VALUES (7, 'SubA', 'https://example.com/sub', 555)"
+            )
+            exec(
+                conn,
+                "INSERT INTO profiles (name, debugTiming, socksHost, socksPort, socksUser, socksPass, " +
+                    "googleHost, sniJson, scriptKeysText, tunnelKey, coalesceStepMs, idleSlotsPerBucket, " +
+                    "remoteUrl, subscriptionId, isSelected, createdAt) " +
+                    "VALUES ('sub_v5', 0, '127.0.0.1', 1080, 'u', 'p', '216.239.38.120', '[]', 'sk2', 'tk2', 5, 4, 'https://old.example/p', 7, 0, 200)"
+            )
+
+            // 5 -> 6 (rebuilds profiles without remoteUrl)
+            ProfileMigrations.migrationSql5To6(existingColumns(conn)).forEach { exec(conn, it) }
+
+            val info = columnTypes(conn)
+            assertThat(info.keys).containsExactly(
+                "id", "name", "debugTiming", "socksHost", "socksPort", "socksUser", "socksPass",
+                "googleHost", "sniJson", "scriptKeysText", "tunnelKey", "coalesceStepMs",
+                "idleSlotsPerBucket", "subscriptionId", "isSelected", "createdAt"
+            )
+            assertThat(info.keys).doesNotContain("remoteUrl")
+            assertThat(info["subscriptionId"]).isEqualTo("INTEGER" to 0)
+
+            conn.createStatement().use { st ->
+                st.executeQuery(
+                    "SELECT name, socksHost, socksPort, socksUser, socksPass, tunnelKey, " +
+                        "coalesceStepMs, idleSlotsPerBucket, subscriptionId, isSelected, createdAt " +
+                        "FROM profiles ORDER BY createdAt ASC"
+                ).use { rs ->
+                    assertThat(rs.next()).isTrue()
+                    assertThat(rs.getString(1)).isEqualTo("legacy_v2")
+                    assertThat(rs.getString(2)).isEqualTo("10.0.0.1")
+                    assertThat(rs.getInt(3)).isEqualTo(1088)
+                    assertThat(rs.getString(4)).isEmpty()
+                    assertThat(rs.getString(5)).isEmpty()
+                    assertThat(rs.getString(6)).isEqualTo("tk1")
+                    assertThat(rs.getInt(7)).isEqualTo(0)
+                    assertThat(rs.getInt(8)).isEqualTo(2)
+                    assertThat(rs.getObject(9)).isNull()
+                    assertThat(rs.getInt(10)).isEqualTo(1)
+                    assertThat(rs.getLong(11)).isEqualTo(100L)
+
+                    assertThat(rs.next()).isTrue()
+                    assertThat(rs.getString(1)).isEqualTo("sub_v5")
+                    assertThat(rs.getString(4)).isEqualTo("u")
+                    assertThat(rs.getString(5)).isEqualTo("p")
+                    assertThat(rs.getString(6)).isEqualTo("tk2")
+                    assertThat(rs.getInt(7)).isEqualTo(5)
+                    assertThat(rs.getInt(8)).isEqualTo(4)
+                    assertThat(rs.getLong(9)).isEqualTo(7L)
+                    assertThat(rs.getInt(10)).isEqualTo(0)
+                    assertThat(rs.getLong(11)).isEqualTo(200L)
+
+                    assertThat(rs.next()).isFalse()
+                }
+            }
+
+            conn.createStatement().use { st ->
+                st.executeQuery("SELECT id, name, url, lastUpdated FROM subscriptions").use { rs ->
+                    assertThat(rs.next()).isTrue()
+                    assertThat(rs.getLong(1)).isEqualTo(7L)
+                    assertThat(rs.getString(2)).isEqualTo("SubA")
+                    assertThat(rs.getString(3)).isEqualTo("https://example.com/sub")
+                    assertThat(rs.getLong(4)).isEqualTo(555L)
+                    assertThat(rs.next()).isFalse()
+                }
+            }
+        }
     }
 }

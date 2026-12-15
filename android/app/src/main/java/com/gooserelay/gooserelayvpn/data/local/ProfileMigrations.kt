@@ -150,6 +150,16 @@ object ProfileMigrations {
             "remoteUrl" to "ALTER TABLE profiles ADD COLUMN remoteUrl TEXT"
         ).filterNot { it.first in existing }.map { it.second }
 
+    internal fun migrationSql5To6(existing: Set<String>): List<String> {
+        if ("remoteUrl" !in existing) return emptyList()
+        return listOf(
+            "CREATE TABLE IF NOT EXISTS `_new_profiles` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `debugTiming` INTEGER NOT NULL, `socksHost` TEXT NOT NULL, `socksPort` INTEGER NOT NULL, `socksUser` TEXT NOT NULL, `socksPass` TEXT NOT NULL, `googleHost` TEXT NOT NULL, `sniJson` TEXT NOT NULL, `scriptKeysText` TEXT NOT NULL, `tunnelKey` TEXT NOT NULL, `coalesceStepMs` INTEGER NOT NULL, `idleSlotsPerBucket` INTEGER NOT NULL, `subscriptionId` INTEGER, `isSelected` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)",
+            "INSERT INTO `_new_profiles` (`id`,`name`,`debugTiming`,`socksHost`,`socksPort`,`socksUser`,`socksPass`,`googleHost`,`sniJson`,`scriptKeysText`,`tunnelKey`,`coalesceStepMs`,`idleSlotsPerBucket`,`subscriptionId`,`isSelected`,`createdAt`) SELECT `id`,`name`,`debugTiming`,`socksHost`,`socksPort`,`socksUser`,`socksPass`,`googleHost`,`sniJson`,`scriptKeysText`,`tunnelKey`,`coalesceStepMs`,`idleSlotsPerBucket`,`subscriptionId`,`isSelected`,`createdAt` FROM `profiles`",
+            "DROP TABLE `profiles`",
+            "ALTER TABLE `_new_profiles` RENAME TO `profiles`"
+        )
+    }
+
     val MIGRATION_2_3 = object : Migration(2, 3) {
         override fun migrate(db: SupportSQLiteDatabase) {
             migrationSql2To3(existingColumns(db)).forEach { db.execSQL(it) }
@@ -162,8 +172,33 @@ object ProfileMigrations {
         }
     }
 
+    val MIGRATION_5_6_CORE = object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            migrationSql5To6(existingColumns(db)).forEach { db.execSQL(it) }
+        }
+    }
+
+    /**
+     * Wraps [MIGRATION_5_6_CORE] in [SafetyExportMigration] because dropping
+     * `remoteUrl` rebuilds (`DROP TABLE`) `profiles`.
+     */
+    fun migration5To6(context: Context): Migration =
+        SafetyExportMigration(context, 5, 6, MIGRATION_5_6_CORE)
+
+    /**
+     * Full production migration set with safety export enabled for destructive
+     * steps (v5->v6). Manual migrations take precedence over AutoMigration for
+     * the same version range.
+     */
+    fun all(context: Context): Array<Migration> = arrayOf(
+        MIGRATION_2_3,
+        MIGRATION_3_4,
+        migration5To6(context)
+    )
+
     // DB v1 never shipped publicly (the schema was born at v2), so there is
     // intentionally no MIGRATION_1_2; the lowest supported upgrade path is
     // 2->3. Only add one if an actual v1 install ever surfaces in the wild.
-    val ALL: Array<Migration> = arrayOf(MIGRATION_2_3, MIGRATION_3_4)
+    // Static array without context wrapping for tests and inspectability.
+    val ALL: Array<Migration> = arrayOf(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_5_6_CORE)
 }

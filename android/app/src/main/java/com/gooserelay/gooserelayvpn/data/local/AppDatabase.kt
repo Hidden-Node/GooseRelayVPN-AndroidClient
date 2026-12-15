@@ -60,7 +60,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "gooserelay_vpn.db"
                 )
-                    .addMigrations(*ProfileMigrations.ALL)
+                    .addMigrations(*ProfileMigrations.all(context))
                     // Downgrading the app (e.g. rolling back an update) would
                     // otherwise crash on every launch; profiles are cheap to
                     // recreate, a permanently crashing app is not.
