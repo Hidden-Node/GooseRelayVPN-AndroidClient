@@ -15,7 +15,7 @@ import javax.inject.Singleton
  * and never log them.
  */
 @Singleton
-class SubscriptionRepository @Inject constructor(
+open class SubscriptionRepository @Inject constructor(
     private val subscriptionDao: SubscriptionDao,
     private val profileDao: ProfileDao
 ) {
@@ -28,7 +28,7 @@ class SubscriptionRepository @Inject constructor(
      * Adds a new subscription, or refreshes it when the URL already exists.
      * Returns whether a row was created and how many profiles were applied.
      */
-    suspend fun add(name: String, url: String): AddResult {
+    open suspend fun add(name: String, url: String): AddResult {
         val existing = subscriptionDao.getSubscriptionByUrl(url)
         if (existing != null) {
             return AddResult(created = false, profilesApplied = refresh(existing.id))
@@ -47,7 +47,7 @@ class SubscriptionRepository @Inject constructor(
     }
 
     /** Returns the number of profiles applied; 0 when the subscription is gone. */
-    suspend fun refresh(id: Long): Int {
+    open suspend fun refresh(id: Long): Int {
         val subscription = subscriptionDao.getSubscriptionById(id) ?: return 0
         val result = withContext(Dispatchers.IO) {
             SubscriptionFetcher.fetch(subscription.url)

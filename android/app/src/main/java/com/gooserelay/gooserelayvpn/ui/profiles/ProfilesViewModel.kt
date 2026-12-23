@@ -1,8 +1,8 @@
 package com.gooserelay.gooserelayvpn.ui.profiles
 
 import android.content.ContentResolver
-import android.content.Context
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gooserelay.gooserelayvpn.R
@@ -32,11 +32,17 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 data class SubscriptionRefreshEvent(
-    val subId: Long,
     val count: Int?,
     val errorRes: Int?,
     val session: Int
 )
+
+sealed interface UpdateMessage {
+    data object SubscriptionAdded : UpdateMessage
+    data class SubscriptionUpdated(val count: Int) : UpdateMessage
+    data class SubscriptionSyncSummary(val successes: Int, val total: Int) : UpdateMessage
+    data class Error(@StringRes val resId: Int) : UpdateMessage
+}
 
 @HiltViewModel
 class ProfilesViewModel @Inject constructor(
@@ -78,8 +84,8 @@ class ProfilesViewModel @Inject constructor(
         _isUpdating.value = activeUpdates > 0
     }
 
-    private val _updateMessage = MutableStateFlow<String?>(null)
-    val updateMessage: StateFlow<String?> = _updateMessage.asStateFlow()
+    private val _updateMessage = MutableStateFlow<UpdateMessage?>(null)
+    val updateMessage: StateFlow<UpdateMessage?> = _updateMessage.asStateFlow()
 
     private val _refreshEvents = Channel<SubscriptionRefreshEvent>(Channel.BUFFERED)
     val refreshEvents: Flow<SubscriptionRefreshEvent> = _refreshEvents.receiveAsFlow()
@@ -139,7 +145,7 @@ class ProfilesViewModel @Inject constructor(
         _addSubscription.update { it.copy(url = value, errorRes = null) }
     }
 
-    fun submitSubscription(context: Context) {
+    fun submitSubscription(defaultName: String) {
         val state = _addSubscription.value
         val trimmedUrl = state.url.trim()
         if (!trimmedUrl.startsWith("http://", ignoreCase = true) &&
@@ -156,24 +162,24 @@ class ProfilesViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val result = subscriptionRepository.add(
-                    name = state.name.trim().ifBlank {
-                        context.getString(R.string.subscriptions_default_name)
-                    },
+                    name = state.name.trim().ifBlank { defaultName },
                     url = trimmedUrl
                 )
                 _addSubscription.update { it.copy(visible = false) }
                 _updateMessage.value = if (result.created) {
-                    context.getString(R.string.subscriptions_added)
+                    UpdateMessage.SubscriptionAdded
                 } else {
-                    context.getString(R.string.subscriptions_updated, result.profilesApplied)
+                    UpdateMessage.SubscriptionUpdated(result.profilesApplied)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 val messageRes = subscriptionErrorRes(e)
                 if (_addSubscription.value.visible) {
                     _addSubscription.update { it.copy(errorRes = messageRes) }
                 } else {
                     // Dismissing keeps the request running; report the failure anyway.
-                    _updateMessage.value = context.getString(messageRes)
+                    _updateMessage.value = UpdateMessage.Error(messageRes)
                 }
             } finally {
                 _addSubscription.update { it.copy(submitting = false) }
@@ -190,7 +196,6 @@ class ProfilesViewModel @Inject constructor(
                 val applied = refreshOne(id)
                 _refreshEvents.trySend(
                     SubscriptionRefreshEvent(
-                        subId = id,
                         count = applied,
                         errorRes = null,
                         session = session
@@ -201,7 +206,6 @@ class ProfilesViewModel @Inject constructor(
             } catch (e: Exception) {
                 _refreshEvents.trySend(
                     SubscriptionRefreshEvent(
-                        subId = id,
                         count = null,
                         errorRes = subscriptionErrorRes(e),
                         session = session
@@ -213,7 +217,7 @@ class ProfilesViewModel @Inject constructor(
         }
     }
 
-    fun refreshAllSubscriptions(context: Context) {
+    fun refreshAllSubscriptions() {
         if (_isUpdating.value) return
         updateStarted()
         viewModelScope.launch {
@@ -229,10 +233,9 @@ class ProfilesViewModel @Inject constructor(
                         // One failing feed must not abort the whole sync.
                     }
                 }
-                _updateMessage.value = context.getString(
-                    R.string.subscriptions_sync_summary,
-                    successes,
-                    snapshot.size
+                _updateMessage.value = UpdateMessage.SubscriptionSyncSummary(
+                    successes = successes,
+                    total = snapshot.size
                 )
             } finally {
                 updateFinished()
