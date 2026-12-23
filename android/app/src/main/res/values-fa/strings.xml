@@ -9,7 +9,6 @@
     <string name="action_ok">تأیید</string>
     <string name="action_save">ذخیره</string>
     <string name="action_add">افزودن</string>
-    <string name="action_edit">ویرایش</string>
     <string name="action_share">اشتراک‌گذاری</string>
     <string name="action_cancel">لغو</string>
     <string name="action_apply">اعمال</string>
@@ -99,10 +98,6 @@
     <string name="profiles_validation_tunnel_key_required">کلید تونل الزامی است</string>
     <string name="profiles_validation_auth_mismatch">socks_user و socks_pass باید هر دو پر یا هر دو خالی باشند</string>
     <string name="profiles_import_failed_general">خطا در وارد کردن: فرمت JSON، آدرس یا goose-relay:// نامعتبر است.</string>
-    <string name="profiles_selected">انتخاب شده</string>
-    <string name="profiles_update_error">خطا در به‌روزرسانی پروفایل: %1$s</string>
-    <string name="profiles_invalid_json_format">فرمت JSON نامعتبر است</string>
-    <string name="profiles_import_failed_msg">خطا در وارد کردن: %1$s</string>
     <string name="profiles_export_target_missing">خروجی ناموفق بود: پروفایل دیگر وجود ندارد.</string>
     <string name="scanner_title">اسکن QR Code</string>
     <string name="scanner_hint">QR Code را درون کادر تنظیم کنید</string>
@@ -189,7 +184,6 @@
     <string name="info_app_version">نسخه برنامه</string>
     <string name="info_upstream_engine">Upstream Engine</string>
     <string name="info_app_logo">لوگوی برنامه</string>
-    <string name="info_open_link">باز کردن لینک</string>
     <string name="channel_vpn_service">سرویس VPN</string>
     <string name="channel_vpn_service_description">وضعیت اتصال %1$s</string>
     <string name="notification_connected">VPN متصل است</string>
@@ -201,7 +195,6 @@
     <string name="vpn_stop_failed">توقف سرویس VPN ناموفق بود: %1$s</string>
     <string name="common_error">خطا</string>
     <string name="common_notification">پیام</string>
-    <string name="common_unknown_error">خطای نامشخص</string>
     <string name="subscriptions_add">افزودن اشتراک</string>
     <string name="subscriptions_manage">مدیریت اشتراک‌ها</string>
     <string name="subscriptions_all_filter">همه</string>
@@ -211,7 +204,6 @@
     <string name="subscriptions_default_name">اشتراک</string>
     <string name="subscriptions_empty_filtered">هیچ پروفایلی در این اشتراک نیست</string>
     <string name="subscriptions_empty">هنوز اشتراکی نیست</string>
-    <string name="subscriptions_refresh">بروزرسانی</string>
     <string name="subscriptions_delete">حذف</string>
     <string name="subscriptions_delete_confirm_title">حذف اشتراک؟</string>
     <string name="subscriptions_delete_confirm_message">«%1$s» و پروفایل‌های آن حذف می‌شوند.</string>

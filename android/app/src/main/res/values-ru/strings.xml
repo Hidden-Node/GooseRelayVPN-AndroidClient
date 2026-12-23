@@ -9,7 +9,6 @@
     <string name="action_ok">ОК</string>
     <string name="action_save">Сохранить</string>
     <string name="action_add">Добавить</string>
-    <string name="action_edit">Изменить</string>
     <string name="action_share">Поделиться</string>
     <string name="action_cancel">Отмена</string>
     <string name="action_apply">Применить</string>
@@ -99,10 +98,6 @@
     <string name="profiles_validation_tunnel_key_required">Требуется ключ туннеля</string>
     <string name="profiles_validation_auth_mismatch">socks_user и socks_pass должны быть оба заполнены или оба пусты</string>
     <string name="profiles_import_failed_general">Ошибка импорта: неверный формат JSON, URL или goose-relay://.</string>
-    <string name="profiles_selected">Выбрано</string>
-    <string name="profiles_update_error">Не удалось обновить профиль: %1$s</string>
-    <string name="profiles_invalid_json_format">Неверный формат JSON</string>
-    <string name="profiles_import_failed_msg">Ошибка импорта: %1$s</string>
     <string name="profiles_export_target_missing">Ошибка экспорта: профиль больше не существует.</string>
     <string name="scanner_title">Сканировать QR-код</string>
     <string name="scanner_hint">Поместите QR-код в рамку</string>
@@ -189,7 +184,6 @@
     <string name="info_app_version">Версия приложения</string>
     <string name="info_upstream_engine">Upstream Engine</string>
     <string name="info_app_logo">Логотип приложения</string>
-    <string name="info_open_link">Открыть ссылку</string>
     <string name="channel_vpn_service">Служба VPN</string>
     <string name="channel_vpn_service_description">Статус подключения %1$s</string>
     <string name="notification_connected">VPN подключен</string>
@@ -201,7 +195,6 @@
     <string name="vpn_stop_failed">Не удалось остановить службу VPN: %1$s</string>
     <string name="common_error">Ошибка</string>
     <string name="common_notification">Уведомление</string>
-    <string name="common_unknown_error">Неизвестная ошибка</string>
     <string name="subscriptions_add">Добавить подписку</string>
     <string name="subscriptions_manage">Управление подписками</string>
     <string name="subscriptions_all_filter">Все</string>
@@ -211,7 +204,6 @@
     <string name="subscriptions_default_name">Подписка</string>
     <string name="subscriptions_empty_filtered">В этой подписке нет профилей</string>
     <string name="subscriptions_empty">Подписок пока нет</string>
-    <string name="subscriptions_refresh">Обновить</string>
     <string name="subscriptions_delete">Удалить</string>
     <string name="subscriptions_delete_confirm_title">Удалить подписку?</string>
     <string name="subscriptions_delete_confirm_message">«%1$s» и её профили будут удалены.</string>

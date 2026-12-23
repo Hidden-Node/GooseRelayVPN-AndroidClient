@@ -1,5 +1,6 @@
 package com.gooserelay.gooserelayvpn.service
 
+import android.app.PendingIntent
 import android.content.Intent
 import android.net.VpnService
 import android.os.Build
@@ -52,7 +53,7 @@ class VpnTileService : TileService() {
     private fun connectFromTileIfReady() {
         val prepareIntent = VpnService.prepare(this)
         if (prepareIntent != null) {
-            startActivityAndCollapse(prepareIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            launchAndCollapse(prepareIntent, requestCode = 1)
             return
         }
 
@@ -90,9 +91,23 @@ class VpnTileService : TileService() {
         if (selectedProfile != null) TileAction.CONNECT else TileAction.OPEN_APP
 
     private fun openApp() {
-        val intent = Intent(this, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        startActivityAndCollapse(intent)
+        launchAndCollapse(Intent(this, MainActivity::class.java), requestCode = 0)
+    }
+
+    private fun launchAndCollapse(intent: Intent, requestCode: Int) {
+        val targetIntent = intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val pendingIntent = PendingIntent.getActivity(
+                this,
+                requestCode,
+                targetIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            startActivityAndCollapse(pendingIntent)
+        } else {
+            @Suppress("DEPRECATION")
+            startActivityAndCollapse(targetIntent)
+        }
     }
 
     private fun updateTile() {

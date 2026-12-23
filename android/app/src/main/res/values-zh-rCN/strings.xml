@@ -9,7 +9,6 @@
     <string name="action_ok">确定</string>
     <string name="action_save">保存</string>
     <string name="action_add">添加</string>
-    <string name="action_edit">编辑</string>
     <string name="action_share">分享</string>
     <string name="action_cancel">取消</string>
     <string name="action_apply">应用</string>
@@ -99,10 +98,6 @@
     <string name="profiles_validation_tunnel_key_required">隧道密钥必填</string>
     <string name="profiles_validation_auth_mismatch">socks_user 和 socks_pass 必须同时填写或同时留空</string>
     <string name="profiles_import_failed_general">导入失败：无效的 JSON、URL 或 goose-relay:// 格式。</string>
-    <string name="profiles_selected">已选择</string>
-    <string name="profiles_update_error">更新配置文件失败：%1$s</string>
-    <string name="profiles_invalid_json_format">JSON 格式无效</string>
-    <string name="profiles_import_failed_msg">导入失败：%1$s</string>
     <string name="profiles_export_target_missing">导出失败：配置文件已不存在。</string>
     <string name="scanner_title">扫描二维码</string>
     <string name="scanner_hint">将二维码对准框内</string>
@@ -189,7 +184,6 @@
     <string name="info_app_version">应用版本</string>
     <string name="info_upstream_engine">Upstream Engine</string>
     <string name="info_app_logo">应用图标</string>
-    <string name="info_open_link">打开链接</string>
     <string name="channel_vpn_service">VPN 服务</string>
     <string name="channel_vpn_service_description">%1$s 连接状态</string>
     <string name="notification_connected">VPN 已连接</string>
@@ -201,7 +195,6 @@
     <string name="vpn_stop_failed">停止 VPN 服务失败：%1$s</string>
     <string name="common_error">错误</string>
     <string name="common_notification">通知</string>
-    <string name="common_unknown_error">未知错误</string>
     <string name="subscriptions_add">添加订阅</string>
     <string name="subscriptions_manage">管理订阅</string>
     <string name="subscriptions_all_filter">全部</string>
@@ -211,7 +204,6 @@
     <string name="subscriptions_default_name">订阅</string>
     <string name="subscriptions_empty_filtered">此订阅下暂无配置文件</string>
     <string name="subscriptions_empty">暂无订阅</string>
-    <string name="subscriptions_refresh">刷新</string>
     <string name="subscriptions_delete">删除</string>
     <string name="subscriptions_delete_confirm_title">删除订阅？</string>
     <string name="subscriptions_delete_confirm_message">将删除“%1$s”及其配置文件。</string>
