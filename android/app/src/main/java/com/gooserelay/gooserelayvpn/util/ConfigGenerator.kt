@@ -1,6 +1,5 @@
 package com.gooserelay.gooserelayvpn.util
 
-import android.util.Log
 import com.gooserelay.gooserelayvpn.data.local.ProfileEntity
 import com.google.gson.Gson
 import com.google.gson.JsonArray
@@ -34,7 +33,6 @@ object ConfigGenerator {
             addProperty("idle_slots_per_bucket", profile.idleSlotsPerBucket)
         }
         val json = gson.toJson(root)
-        Log.d("ConfigGenerator", "Generated full config: $json")
         return json
     }
 

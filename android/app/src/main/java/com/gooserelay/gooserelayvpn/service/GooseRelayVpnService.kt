@@ -230,7 +230,6 @@ class GooseRelayVpnService : VpnService() {
                 configFile.writeText(generatedConfig)
 
                 VpnManager.appendLog("Config written to: ${configFile.absolutePath}")
-                VpnManager.appendLog("DEBUG: Generated config: $generatedConfig")
                 VpnManager.appendLog("Starting Go core...")
 
                 // Start Go client in background thread
