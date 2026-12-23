@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.FolderSpecial
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.QrCode2
@@ -201,6 +202,9 @@ fun ProfilesScreen(
     val addSubscriptionState by viewModel.addSubscription.collectAsState()
     var selectedSubscriptionId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showManageSubscriptions by rememberSaveable { mutableStateOf(false) }
+    var manageSubsSession by rememberSaveable { mutableIntStateOf(0) }
+    var manageSubsFeedbackMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var manageSubsFeedbackIsError by rememberSaveable { mutableStateOf(false) }
     var pendingSubscriptionDelete by rememberSaveable { mutableStateOf<Long?>(null) }
     var showImportProfilesDialog by rememberSaveable { mutableStateOf(false) }
     var initialImportText by rememberSaveable { mutableStateOf("") }
@@ -226,6 +230,24 @@ fun ProfilesScreen(
         val msg = updateMessage ?: return@LaunchedEffect
         viewModel.clearUpdateMessage()
         scope.launch { snackbarHostState.showSnackbar(msg) }
+    }
+
+    LaunchedEffect(viewModel) {
+        viewModel.refreshEvents.collect { event ->
+            val errRes = event.errorRes
+            val isError = errRes != null
+            val msg = if (errRes != null) {
+                context.getString(errRes)
+            } else {
+                context.getString(R.string.subscriptions_updated, event.count ?: 0)
+            }
+            if (showManageSubscriptions && manageSubsSession == event.session) {
+                manageSubsFeedbackMessage = msg
+                manageSubsFeedbackIsError = isError
+            } else {
+                scope.launch { snackbarHostState.showSnackbar(msg) }
+            }
+        }
     }
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -316,7 +338,14 @@ fun ProfilesScreen(
                 onBack = onBack,
                 actions = {
                     if (subscriptions.isNotEmpty()) {
-                        IconButton(onClick = { showManageSubscriptions = true }) {
+                        IconButton(
+                            onClick = {
+                                manageSubsSession++
+                                manageSubsFeedbackMessage = null
+                                manageSubsFeedbackIsError = false
+                                showManageSubscriptions = true
+                            }
+                        ) {
                             Icon(
                                 Icons.Filled.FolderSpecial,
                                 contentDescription = stringResource(R.string.subscriptions_manage)
@@ -704,12 +733,26 @@ fun ProfilesScreen(
                 sub.id to profiles.count { it.subscriptionId == sub.id }
             },
             isUpdating = isUpdating,
-            onRefresh = { viewModel.refreshSubscription(context, it) },
+            feedbackMessage = manageSubsFeedbackMessage,
+            feedbackIsError = manageSubsFeedbackIsError,
+            onRefresh = { subId ->
+                manageSubsFeedbackMessage = null
+                manageSubsFeedbackIsError = false
+                viewModel.refreshSubscription(subId, manageSubsSession)
+            },
             onDelete = {
                 showManageSubscriptions = false
+                manageSubsSession++
+                manageSubsFeedbackMessage = null
+                manageSubsFeedbackIsError = false
                 pendingSubscriptionDelete = it
             },
-            onDismiss = { showManageSubscriptions = false }
+            onDismiss = {
+                showManageSubscriptions = false
+                manageSubsSession++
+                manageSubsFeedbackMessage = null
+                manageSubsFeedbackIsError = false
+            }
         )
     }
 
@@ -1458,10 +1501,45 @@ private fun AddSubscriptionDialog(
 }
 
 @Composable
+private fun DialogFeedbackBanner(
+    message: String,
+    isError: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val containerColor = if (isError) MdvColor.ErrorContainer else MdvColor.InfoContainer
+    val tint = if (isError) MdvColor.Error else MdvColor.Info
+    val icon = if (isError) Icons.Filled.ErrorOutline else Icons.Filled.CheckCircle
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(MdvRadius.Md))
+            .background(containerColor)
+            .padding(horizontal = MdvSpace.S3, vertical = MdvSpace.S2)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MdvSpace.S2)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(16.dp)
+        )
+        Text(
+            text = message,
+            style = MaterialTheme.typography.labelMedium,
+            color = MdvColor.OnSurface
+        )
+    }
+}
+
+@Composable
 private fun ManageSubscriptionsDialog(
     subscriptions: List<SubscriptionEntity>,
     profileCounts: Map<Long, Int>,
     isUpdating: Boolean,
+    feedbackMessage: String? = null,
+    feedbackIsError: Boolean = false,
     onRefresh: (Long) -> Unit,
     onDelete: (Long) -> Unit,
     onDismiss: () -> Unit
@@ -1484,6 +1562,13 @@ private fun ManageSubscriptionsDialog(
                                 contentDescription = working
                                 liveRegion = LiveRegionMode.Polite
                             }
+                    )
+                }
+                feedbackMessage?.let { msg ->
+                    DialogFeedbackBanner(
+                        message = msg,
+                        isError = feedbackIsError,
+                        modifier = Modifier.padding(bottom = MdvSpace.S2)
                     )
                 }
                 if (subscriptions.isEmpty()) {

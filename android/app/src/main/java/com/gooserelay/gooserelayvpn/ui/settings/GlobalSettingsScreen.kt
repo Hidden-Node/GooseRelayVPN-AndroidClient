@@ -78,6 +78,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -147,6 +148,11 @@ fun GlobalSettingsScreen(vm: GlobalSettingsViewModel = viewModel()) {
     ) { mutableStateOf(parseCsv(current.splitPackagesCsv).toMutableSet()) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val showMessage: (String) -> Unit = { message ->
+        keyboardController?.hide()
+        scope.launch { snackbarHostState.showSnackbar(message) }
+    }
     val socksPortValue = sharingSocksPortText.toIntOrNull()
     val httpPortValue = sharingHttpPortText.toIntOrNull()
     val socksPortMissing = sharingSocksPortText.isBlank()
@@ -206,7 +212,7 @@ fun GlobalSettingsScreen(vm: GlobalSettingsViewModel = viewModel()) {
                                     )
                                     val json = gson.toJson(redacted)
                                     clipboardManager.setText(AnnotatedString(json))
-                                    scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.global_settings_copied_msg)) }
+                                    showMessage(context.getString(R.string.global_settings_copied_msg))
                                 }
                             )
                             DropdownMenuItem(
@@ -218,12 +224,12 @@ fun GlobalSettingsScreen(vm: GlobalSettingsViewModel = viewModel()) {
                                         val imported = parseImportedSettings(text)
                                         if (imported != null) {
                                             draft = imported
-                                            scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.global_settings_imported_msg)) }
+                                            showMessage(context.getString(R.string.global_settings_imported_msg))
                                         } else {
-                                            scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.global_settings_parse_failed_msg)) }
+                                            showMessage(context.getString(R.string.global_settings_parse_failed_msg))
                                         }
                                     } else {
-                                        scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.global_clipboard_empty_msg)) }
+                                        showMessage(context.getString(R.string.global_clipboard_empty_msg))
                                     }
                                 }
                             )

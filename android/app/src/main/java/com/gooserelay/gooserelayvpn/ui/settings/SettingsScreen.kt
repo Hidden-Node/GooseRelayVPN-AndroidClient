@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
@@ -33,6 +35,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -55,6 +58,7 @@ fun SettingsScreen(
     val profile = viewModel.selectedProfile.collectAsState().value
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
+    val keyboardController = LocalSoftwareKeyboardController.current
     var validationMessage by remember { mutableStateOf<String?>(null) }
 
     if (profile == null) {
@@ -145,6 +149,7 @@ fun SettingsScreen(
     ) { padding ->
         LaunchedEffect(validationMessage) {
             validationMessage?.let {
+                keyboardController?.hide()
                 snackbar.showSnackbar(it)
                 validationMessage = null
             }
@@ -186,7 +191,11 @@ fun SettingsScreen(
         }
 
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(MdvSpace.S4),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(MdvSpace.S4),
             verticalArrangement = Arrangement.spacedBy(MdvSpace.S2)
         ) {
             val contentTextStyle = LocalTextStyle.current.copy(

@@ -17,16 +17,26 @@ import com.gooserelay.gooserelayvpn.util.SubscriptionFetchException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
+
+data class SubscriptionRefreshEvent(
+    val subId: Long,
+    val count: Int?,
+    val errorRes: Int?,
+    val session: Int
+)
 
 @HiltViewModel
 class ProfilesViewModel @Inject constructor(
@@ -70,6 +80,9 @@ class ProfilesViewModel @Inject constructor(
 
     private val _updateMessage = MutableStateFlow<String?>(null)
     val updateMessage: StateFlow<String?> = _updateMessage.asStateFlow()
+
+    private val _refreshEvents = Channel<SubscriptionRefreshEvent>(Channel.BUFFERED)
+    val refreshEvents: Flow<SubscriptionRefreshEvent> = _refreshEvents.receiveAsFlow()
 
     fun addProfile(profile: ProfileEntity) {
         viewModelScope.launch {
@@ -169,16 +182,31 @@ class ProfilesViewModel @Inject constructor(
         }
     }
 
-    fun refreshSubscription(context: Context, id: Long) {
+    fun refreshSubscription(id: Long, session: Int) {
         if (_isUpdating.value) return
         updateStarted()
         viewModelScope.launch {
             try {
                 val applied = refreshOne(id)
-                _updateMessage.value =
-                    context.getString(R.string.subscriptions_updated, applied)
+                _refreshEvents.trySend(
+                    SubscriptionRefreshEvent(
+                        subId = id,
+                        count = applied,
+                        errorRes = null,
+                        session = session
+                    )
+                )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _updateMessage.value = context.getString(subscriptionErrorRes(e))
+                _refreshEvents.trySend(
+                    SubscriptionRefreshEvent(
+                        subId = id,
+                        count = null,
+                        errorRes = subscriptionErrorRes(e),
+                        session = session
+                    )
+                )
             } finally {
                 updateFinished()
             }
