@@ -17,7 +17,6 @@ class ProfileRepository @Inject constructor(
     suspend fun getSelectedProfile(): ProfileEntity? = profileDao.getSelectedProfile()
 
     suspend fun getProfileById(id: Long): ProfileEntity? = profileDao.getProfileById(id)
-    fun getProfileByIdFlow(id: Long): Flow<ProfileEntity?> = profileDao.getProfileByIdFlow(id)
 
     suspend fun insertProfile(profile: ProfileEntity): Long = profileDao.insertProfile(profile)
 

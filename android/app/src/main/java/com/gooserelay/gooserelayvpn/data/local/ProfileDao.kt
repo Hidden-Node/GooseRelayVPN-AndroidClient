@@ -11,9 +11,6 @@ interface ProfileDao {
     @Query("SELECT * FROM profiles WHERE id = :id")
     suspend fun getProfileById(id: Long): ProfileEntity?
 
-    @Query("SELECT * FROM profiles WHERE id = :id LIMIT 1")
-    fun getProfileByIdFlow(id: Long): Flow<ProfileEntity?>
-
     @Query("SELECT * FROM profiles WHERE isSelected = 1 LIMIT 1")
     suspend fun getSelectedProfile(): ProfileEntity?
 

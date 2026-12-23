@@ -68,20 +68,20 @@
 | <img src="screenshots/fa/fa_01_home_connected.png" width="210" alt="صفحه اصلی متصل فارسی" /> | <img src="screenshots/fa/fa_02_profiles_list.png" width="210" alt="لیست پروفایل‌ها فارسی" /> | <img src="screenshots/fa/fa_03_logs_populated.png" width="210" alt="لاگ‌های فارسی" /> | <img src="screenshots/fa/fa_04_global_settings.png" width="210" alt="تنظیمات سراسری فارسی" /> |
 
 <details>
-  <summary><strong>تصاویر کامل رابط انگلیسی (وضعیت‌های اتصال، تنظیمات پروفایل و اطلاعات)</strong></summary>
+  <summary><strong>تصاویر کامل رابط انگلیسی (وضعیت‌های اتصال و اطلاعات)</strong></summary>
   <br />
 
 | قطع‌شده | در حال اتصال | متصل (تله‌متری زنده) | وضعیت خطا |
 | :---: | :---: | :---: | :---: |
 | <img src="screenshots/en/01_home_disconnected.png" width="200" alt="Home Disconnected" /> | <img src="screenshots/en/02_home_connecting.png" width="200" alt="Home Connecting" /> | <img src="screenshots/en/03_home_connected.png" width="200" alt="Home Connected" /> | <img src="screenshots/en/04_home_error.png" width="200" alt="Home Error" /> |
 
-| پروفایل‌ها | لاگ‌ها | تنظیمات سراسری | تنظیمات پروفایل |
+| پروفایل‌ها | لاگ‌ها | تنظیمات سراسری | اطلاعات |
 | :---: | :---: | :---: | :---: |
-| <img src="screenshots/en/05_profiles_list.png" width="200" alt="Profiles" /> | <img src="screenshots/en/07_logs_populated.png" width="200" alt="Logs" /> | <img src="screenshots/en/09_global_settings.png" width="200" alt="Global Settings" /> | <img src="screenshots/en/10_profile_settings.png" width="200" alt="Profile Settings" /> |
+| <img src="screenshots/en/05_profiles_list.png" width="200" alt="Profiles" /> | <img src="screenshots/en/07_logs_populated.png" width="200" alt="Logs" /> | <img src="screenshots/en/09_global_settings.png" width="200" alt="Global Settings" /> | <img src="screenshots/en/11_info_screen.png" width="200" alt="Info" /> |
 
-| اطلاعات | پروفایل‌ها (خالی) | لاگ‌ها (خالی) |
-| :---: | :---: | :---: |
-| <img src="screenshots/en/11_info_screen.png" width="200" alt="Info" /> | <img src="screenshots/en/06_profiles_empty.png" width="200" alt="Profiles Empty" /> | <img src="screenshots/en/08_logs_empty.png" width="200" alt="Logs Empty" /> |
+| پروفایل‌ها (خالی) | لاگ‌ها (خالی) |
+| :---: | :---: |
+| <img src="screenshots/en/06_profiles_empty.png" width="200" alt="Profiles Empty" /> | <img src="screenshots/en/08_logs_empty.png" width="200" alt="Logs Empty" /> |
 
 </details>
 
@@ -169,7 +169,6 @@ flowchart TB
 | **پروفایل‌ها (Profiles)** | `profiles` | لیست و مدیریت پروفایل‌ها، فیلتر اشتراک و رفرش دستی، ایمپورت دسته‌ای لینک/JSON/کلیپ‌بورد/QR، اشتراک‌گذاری و وضعیت خالی |
 | **لاگ‌ها (Logs)** | `logs` | تایم‌لاین ۲٬۰۰۰ خطی با فیلتر `All` / `Core` / `Android`، شمارنده‌ها، پیمایش خودکار، اشتراک‌گذاری و پاک‌سازی |
 | **تنظیمات سراسری** | `settings` | زبان، حالت اتصال (`VPN` / `PROXY`)، تفکیک تونل اپ‌ها، نمایش سرعت در اعلان، اشتراک‌گذاری اینترنت LAN و کلیپ‌بورد |
-| **تنظیمات پروفایل** | `profile_settings/{profileId}` | تنظیمات `debug_timing`، میزبان/پورت/احراز هویت SOCKS5، `google_host`، `sni`، `script_keys`، `tunnel_key`، `coalesce_step_ms`، `idle_slots_per_bucket` و ایمپورت از فایل/کلیپ‌بورد |
 | **اطلاعات (Info)** | `info` | معرفی پروژه، لینک‌های گیت‌هاب هسته و کلاینت اندروید، نسخه اپ و نسخه هسته |
 | **اسکنر QR** | `ScannerActivity` | اسکنر زنده عمودی QR کد با CameraX + ZXing |
 | **تایل سریع (QS Tile)** | `VpnTileService` | کلید اتصال/قطع سریع VPN در پنل اعلان‌ها |
@@ -213,7 +212,7 @@ flowchart TB
 - **لینک اشتراک / ایمپورت دسته‌ای:** یک یا چند لینک `goose-relay://`، Base64 JSON یا JSON خام را از کلیپ‌بورد وارد کنید (خطوط شروع‌شده با `#`، `//` یا `;` نادیده گرفته می‌شوند).
 - **لینک سابسکریپشن:** نشانی `http://` یا `https://` را در **پروفایل‌ها** اضافه کنید و با دکمه **Refresh** (`↻`) به‌صورت دستی همگام‌سازی کنید.
 - **QR کد:** با اسکنر داخلی CameraX کد QR پروفایل را اسکن کنید.
-- **فایل JSON:** فایل `.json` را مستقیماً با GooseRelayVPN باز کنید یا از داخل **تنظیمات پروفایل** ایمپورت نمایید.
+- **فایل JSON:** فایل `.json` را مستقیماً با GooseRelayVPN باز کنید یا از منوی `+` در تب **پروفایل‌ها** ایمپورت نمایید.
 
 ---
 

@@ -17,7 +17,7 @@ import org.junit.Test
 /**
  * Tests for the unified ProfileJsonParser (plan 027, Step 4). All entry
  * points (file intent via MainActivity, in-app file picker + URL import via
- * ProfilesViewModel, direct ProfileJsonParser.mergeInto) delegate to
+ * ProfilesViewModel) delegate to
  * this parser, so identical JSON produces identical profiles everywhere.
  *
  * NOTE: MainActivity.parseImportedProfile is private and needs an Activity +
@@ -46,7 +46,6 @@ class ProfileJsonParserTest {
     private class NoopProfileDao : ProfileDao {
         override fun getAllProfiles(): Flow<List<ProfileEntity>> = emptyFlow()
         override suspend fun getProfileById(id: Long): ProfileEntity? = null
-        override fun getProfileByIdFlow(id: Long): Flow<ProfileEntity?> = emptyFlow()
         override suspend fun getSelectedProfile(): ProfileEntity? = null
         override fun getSelectedProfileFlow(): Flow<ProfileEntity?> = emptyFlow()
         override suspend fun getNewestProfile(): ProfileEntity? = null
@@ -61,21 +60,6 @@ class ProfileJsonParserTest {
         override suspend fun deleteSubscriptionRow(subId: Long) {}
         override suspend fun setSelectedProfile(id: Long) {}
     }
-
-    private fun baseProfile() = ProfileEntity(
-        name = "Base",
-        debugTiming = true,
-        socksHost = "9.9.9.9",
-        socksPort = 9999,
-        socksUser = "bu",
-        socksPass = "bp",
-        googleHost = "5.6.7.8",
-        sniJson = """["old.com"]""",
-        scriptKeysText = "OLD|o@x.com",
-        tunnelKey = "OLDKEY",
-        coalesceStepMs = 42,
-        idleSlotsPerBucket = 1
-    )
 
     private fun fullJson(port: Int = 2080) = """
         {"name":"Work","debug_timing":true,"socks_host":"0.0.0.0",
@@ -146,12 +130,6 @@ class ProfileJsonParserTest {
     }
 
     @Test
-    fun `port 1080 survives the settings merge`() {
-        assertThat(ProfileJsonParser.mergeInto(baseProfile(), """{"socks_port":1080}""")!!.socksPort)
-            .isEqualTo(1080)
-    }
-
-    @Test
     fun `sub-1024 ports are no longer rewritten to 1024`() {
         // Regression for the old 1024-floor clamp in the ViewModel copy.
         assertThat(ProfileJsonParser.parse("""{"socks_port":443}""")!!.socksPort)
@@ -216,12 +194,11 @@ class ProfileJsonParserTest {
         assertThat(p.scriptKeysText).isEqualTo("")
     }
 
-    // Invalid JSON -> null for both variants.
+    // Invalid JSON -> null.
 
     @Test
     fun `invalid json returns null`() {
         assertThat(ProfileJsonParser.parse("not json")).isNull()
-        assertThat(ProfileJsonParser.mergeInto(baseProfile(), "not json")).isNull()
     }
 
     @Test
@@ -229,49 +206,7 @@ class ProfileJsonParserTest {
         // Gson returns a null root (instead of throwing) for these inputs.
         assertThat(ProfileJsonParser.parse("")).isNull()
         assertThat(ProfileJsonParser.parse("null")).isNull()
-        assertThat(ProfileJsonParser.mergeInto(baseProfile(), "")).isNull()
         assertThat(vm().parseProfileFromJson("")).isNull()
-    }
-
-    // Settings merge variant.
-
-    @Test
-    fun `merge happy path replaces present fields keeps name`() {
-        val p = ProfileJsonParser.mergeInto(baseProfile(), fullJson())!!
-        assertThat(p.name).isEqualTo("Base")
-        assertThat(p.debugTiming).isTrue()
-        assertThat(p.socksHost).isEqualTo("0.0.0.0")
-        assertThat(p.socksPort).isEqualTo(2080)
-        assertThat(p.sniJson).isEqualTo("""["a.com","b.com"]""")
-        assertThat(p.scriptKeysText).isEqualTo("ID1|a@x.com\nplain-key")
-        assertThat(p.tunnelKey).isEqualTo("TKEY")
-        assertThat(p.coalesceStepMs).isEqualTo(7)
-        assertThat(p.idleSlotsPerBucket).isEqualTo(3)
-    }
-
-    @Test
-    fun `merge absent fields keep existing values`() {
-        val p = ProfileJsonParser.mergeInto(baseProfile(), """{"tunnel_key":"NEW"}""")!!
-        assertThat(p.socksHost).isEqualTo("9.9.9.9")
-        assertThat(p.socksPort).isEqualTo(9999)
-        assertThat(p.socksUser).isEqualTo("bu")
-        assertThat(p.googleHost).isEqualTo("5.6.7.8")
-        assertThat(p.tunnelKey).isEqualTo("NEW")
-        assertThat(p.scriptKeysText).isEqualTo("OLD|o@x.com")
-        assertThat(p.coalesceStepMs).isEqualTo(42)
-        assertThat(p.idleSlotsPerBucket).isEqualTo(1)
-    }
-
-    @Test
-    fun `merge sni primitive csv replaces`() {
-        val p = ProfileJsonParser.mergeInto(baseProfile(), """{"sni":"a.com, b.com"}""")!!
-        assertThat(p.sniJson).isEqualTo("""["a.com","b.com"]""")
-    }
-
-    @Test
-    fun `merge script keys primitive replaces`() {
-        val p = ProfileJsonParser.mergeInto(baseProfile(), """{"script_keys":"plain"}""")!!
-        assertThat(p.scriptKeysText).isEqualTo("plain")
     }
 
     // Name propagation.

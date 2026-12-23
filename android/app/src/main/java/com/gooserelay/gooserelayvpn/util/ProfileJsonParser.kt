@@ -6,7 +6,7 @@ import com.google.gson.JsonObject
 
 /**
  * Single parser for profile-JSON imports. All entry points (file intent,
- * in-app file picker, URL import/refresh, settings-page merge) must go
+ * in-app file picker, subscription import/refresh) must go
  * through here so identical JSON produces identical profiles everywhere.
  *
  * Unification decisions (approved by maintainer, plan 027):
@@ -29,37 +29,6 @@ object ProfileJsonParser {
         return try {
             val root = gson.fromJson(raw, JsonObject::class.java) ?: return null
             fromRoot(root, defaultName ?: "Imported")
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    /**
-     * Merge variant used by the settings page: absent scalar fields and
-     * absent `script_keys` keep the existing profile's values. Absent
-     * `sni` resets to the default list (matching the old settings-page
-     * behavior, which always rebuilt from defaults — intentional, not a
-     * bug). Present `sni` (array or CSV string) and present `script_keys`
-     * (array or trimmed primitive string) replace, never merge.
-     */
-    fun mergeInto(profile: ProfileEntity, raw: String): ProfileEntity? {
-        // See parse(): the null root is checked explicitly because Gson
-        // returns null (instead of throwing) for empty/"null" input.
-        return try {
-            val root = gson.fromJson(raw, JsonObject::class.java) ?: return null
-            profile.copy(
-                debugTiming = root.get("debug_timing")?.asBoolean ?: profile.debugTiming,
-                socksHost = root.get("socks_host")?.asString ?: profile.socksHost,
-                socksPort = root.get("socks_port")?.asInt?.coerceIn(1, 65535) ?: profile.socksPort,
-                socksUser = root.get("socks_user")?.asString ?: profile.socksUser,
-                socksPass = root.get("socks_pass")?.asString ?: profile.socksPass,
-                googleHost = root.get("google_host")?.asString ?: profile.googleHost,
-                sniJson = parseSni(root.get("sni")),
-                scriptKeysText = parseScriptKeys(root.get("script_keys")) ?: profile.scriptKeysText,
-                tunnelKey = root.get("tunnel_key")?.asString ?: profile.tunnelKey,
-                coalesceStepMs = root.get("coalesce_step_ms")?.asInt ?: profile.coalesceStepMs,
-                idleSlotsPerBucket = root.get("idle_slots_per_bucket")?.asInt?.coerceIn(1, 3) ?: profile.idleSlotsPerBucket
-            )
         } catch (_: Exception) {
             null
         }

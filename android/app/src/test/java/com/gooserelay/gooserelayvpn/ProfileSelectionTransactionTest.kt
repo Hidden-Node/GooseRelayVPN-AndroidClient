@@ -14,7 +14,6 @@ private class FakeProfileDao : ProfileDao {
 
     override fun getAllProfiles() = throw UnsupportedOperationException()
     override suspend fun getProfileById(id: Long) = rows[id]
-    override fun getProfileByIdFlow(id: Long) = throw UnsupportedOperationException()
     override suspend fun getSelectedProfile() = rows.values.firstOrNull { it.isSelected }
     override fun getSelectedProfileFlow() = throw UnsupportedOperationException()
     override suspend fun getNewestProfile() = rows.values.maxByOrNull { it.createdAt }

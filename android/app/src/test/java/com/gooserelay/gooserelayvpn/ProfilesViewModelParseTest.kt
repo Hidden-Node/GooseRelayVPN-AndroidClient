@@ -33,7 +33,6 @@ class ProfilesViewModelParseTest {
     private class NoopProfileDao : ProfileDao {
         override fun getAllProfiles(): Flow<List<ProfileEntity>> = emptyFlow()
         override suspend fun getProfileById(id: Long): ProfileEntity? = null
-        override fun getProfileByIdFlow(id: Long): Flow<ProfileEntity?> = emptyFlow()
         override suspend fun getSelectedProfile(): ProfileEntity? = null
         override fun getSelectedProfileFlow(): Flow<ProfileEntity?> = emptyFlow()
         override suspend fun getNewestProfile(): ProfileEntity? = null

@@ -67,17 +67,17 @@
 
 ### 核心页面
 
-| 配置列表 | 结构化日志 | 全局设置 | 配置详情 |
+| 配置列表 | 结构化日志 | 全局设置 | 关于 |
 | :---: | :---: | :---: | :---: |
-| <img src="screenshots/en/05_profiles_list.png" width="210" alt="配置列表" /> | <img src="screenshots/en/07_logs_populated.png" width="210" alt="日志页面" /> | <img src="screenshots/en/09_global_settings.png" width="210" alt="全局设置" /> | <img src="screenshots/en/10_profile_settings.png" width="210" alt="配置详情" /> |
+| <img src="screenshots/en/05_profiles_list.png" width="210" alt="配置列表" /> | <img src="screenshots/en/07_logs_populated.png" width="210" alt="日志页面" /> | <img src="screenshots/en/09_global_settings.png" width="210" alt="全局设置" /> | <img src="screenshots/en/11_info_screen.png" width="210" alt="关于页面" /> |
 
 <details>
-  <summary><strong>更多界面（关于页面与空状态）</strong></summary>
+  <summary><strong>更多界面（空状态）</strong></summary>
   <br />
 
-| 关于 | 配置（空） | 日志（空） |
-| :---: | :---: | :---: |
-| <img src="screenshots/en/11_info_screen.png" width="200" alt="关于页面" /> | <img src="screenshots/en/06_profiles_empty.png" width="200" alt="空配置状态" /> | <img src="screenshots/en/08_logs_empty.png" width="200" alt="空日志状态" /> |
+| 配置（空） | 日志（空） |
+| :---: | :---: |
+| <img src="screenshots/en/06_profiles_empty.png" width="200" alt="空配置状态" /> | <img src="screenshots/en/08_logs_empty.png" width="200" alt="空日志状态" /> |
 
 </details>
 
@@ -175,7 +175,6 @@ flowchart TB
 | **配置 (Profiles)** | `profiles` | 配置增删改查、订阅筛选标签与手动刷新、批量链接/JSON/剪贴板/二维码导入、分享/二维码导出及空状态 |
 | **日志 (Logs)** | `logs` | 2,000 行结构化日志时间线，支持 `All` / `Core` / `Android` 筛选、统计计数、自动滚动、分享与清空 |
 | **全局设置 (Settings)** | `settings` | 语言切换、连接模式（`VPN` / `PROXY`）、分应用代理、通知速率开关、局域网网络共享与剪贴板导入导出 |
-| **配置详情 (Profile Settings)** | `profile_settings/{profileId}` | `debug_timing`、SOCKS5 地址/端口/认证、`google_host`、`sni`、`script_keys`、`tunnel_key`、`coalesce_step_ms`、`idle_slots_per_bucket` 及文件/剪贴板导入 |
 | **关于 (Info)** | `info` | 项目概述、上游与客户端 GitHub 链接、应用版本及内置引擎版本 |
 | **二维码扫描器** | `ScannerActivity` | 基于 CameraX + ZXing 的实时竖屏扫码器 |
 | **快捷磁贴** | `VpnTileService` | 通知栏快捷开关，一键连接/断开 VPN |
@@ -219,7 +218,7 @@ flowchart TB
 - **深层链接 / 批量导入：** 粘贴一条或多条 `goose-relay://` 链接、裸 Base64 JSON 或原始 JSON（以 `#`、`//` 或 `;` 开头的注释行会自动忽略）。
 - **订阅 URL：** 在**配置**页添加 `http://` 或 `https://` 订阅地址，点击刷新图标（`↻`）手动同步。
 - **二维码：** 使用内置 CameraX 扫码器扫描他人分享的配置二维码。
-- **JSON 文件：** 直接使用 GooseRelayVPN 打开 `.json` 文件，或在**配置详情**中导入。
+- **JSON 文件：** 直接使用 GooseRelayVPN 打开 `.json` 文件，或在**配置**页的 `+` 菜单中导入。
 
 ---
 

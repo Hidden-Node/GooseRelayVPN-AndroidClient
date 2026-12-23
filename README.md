@@ -67,17 +67,17 @@ Traffic flows locally through a SOCKS5 endpoint, gets encrypted with **AES-256-G
 
 ### Core Screens
 
-| Profiles | Structured Logs | Global Settings | Profile Settings |
+| Profiles | Structured Logs | Global Settings | Info |
 | :---: | :---: | :---: | :---: |
-| <img src="screenshots/en/05_profiles_list.png" width="210" alt="Profiles List" /> | <img src="screenshots/en/07_logs_populated.png" width="210" alt="Populated Logs Timeline" /> | <img src="screenshots/en/09_global_settings.png" width="210" alt="Global Settings" /> | <img src="screenshots/en/10_profile_settings.png" width="210" alt="Profile Settings" /> |
+| <img src="screenshots/en/05_profiles_list.png" width="210" alt="Profiles List" /> | <img src="screenshots/en/07_logs_populated.png" width="210" alt="Populated Logs Timeline" /> | <img src="screenshots/en/09_global_settings.png" width="210" alt="Global Settings" /> | <img src="screenshots/en/11_info_screen.png" width="210" alt="Info Screen" /> |
 
 <details>
-  <summary><strong>More screens (Info &amp; Empty States)</strong></summary>
+  <summary><strong>More screens (Empty States)</strong></summary>
   <br />
 
-| Info | Profiles (Empty) | Logs (Empty) |
-| :---: | :---: | :---: |
-| <img src="screenshots/en/11_info_screen.png" width="200" alt="Info Screen" /> | <img src="screenshots/en/06_profiles_empty.png" width="200" alt="Profiles Empty State" /> | <img src="screenshots/en/08_logs_empty.png" width="200" alt="Logs Empty State" /> |
+| Profiles (Empty) | Logs (Empty) |
+| :---: | :---: |
+| <img src="screenshots/en/06_profiles_empty.png" width="200" alt="Profiles Empty State" /> | <img src="screenshots/en/08_logs_empty.png" width="200" alt="Logs Empty State" /> |
 
 </details>
 
@@ -175,7 +175,6 @@ flowchart TB
 | **Profiles** | `profiles` | Profile list & CRUD, subscription filter chips & manual refresh, batch link/JSON/clipboard/QR import, share/QR export, and empty state |
 | **Logs** | `logs` | Source-filtered (`All` / `Core` / `Android`) 2,000-line log timeline with counters, auto-scroll toggle, share, and clear |
 | **Global Settings** | `settings` | Language, Connection Mode (`VPN` / `PROXY`), per-app Split Tunneling, speed notification toggle, LAN Internet Sharing, and clipboard export/import |
-| **Profile Settings** | `profile_settings/{profileId}` | Per-profile `debug_timing`, SOCKS5 host/port/auth, `google_host`, `sni`, `script_keys`, `tunnel_key`, `coalesce_step_ms`, `idle_slots_per_bucket`, and file/clipboard import |
 | **Info** | `info` | Project overview, upstream & client GitHub links, app version, and bundled engine version |
 | **QR Scanner** | `ScannerActivity` | Real-time portrait QR code scanner powered by CameraX + ZXing |
 | **QS Tile** | `VpnTileService` | Notification-shade Quick Settings toggle for VPN connect/disconnect |
@@ -219,7 +218,7 @@ flowchart TB
 - **Deep Link / Batch Import:** Paste one or more `goose-relay://` links, bare Base64 JSON, or raw JSON objects (comments with `#`, `//`, or `;` are ignored).
 - **Subscription URL:** Add an `http://` or `https://` feed URL in **Profiles** and tap **Refresh** (`↻`) to sync manually.
 - **QR Code:** Use the in-app CameraX scanner to scan a shared profile QR code.
-- **JSON File:** Open any `.json` config directly with GooseRelayVPN, or import from inside **Profile Settings**.
+- **JSON File:** Open any `.json` config directly with GooseRelayVPN, or import from the **Profiles** `+` menu.
 
 ---
 

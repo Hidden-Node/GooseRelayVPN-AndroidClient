@@ -67,17 +67,17 @@
 
 ### Основные экраны
 
-| Профили | Структурированные логи | Общие настройки | Настройки профиля |
+| Профили | Структурированные логи | Общие настройки | О приложении |
 | :---: | :---: | :---: | :---: |
-| <img src="screenshots/en/05_profiles_list.png" width="210" alt="Список профилей" /> | <img src="screenshots/en/07_logs_populated.png" width="210" alt="Логи" /> | <img src="screenshots/en/09_global_settings.png" width="210" alt="Общие настройки" /> | <img src="screenshots/en/10_profile_settings.png" width="210" alt="Настройки профиля" /> |
+| <img src="screenshots/en/05_profiles_list.png" width="210" alt="Список профилей" /> | <img src="screenshots/en/07_logs_populated.png" width="210" alt="Логи" /> | <img src="screenshots/en/09_global_settings.png" width="210" alt="Общие настройки" /> | <img src="screenshots/en/11_info_screen.png" width="210" alt="О приложении" /> |
 
 <details>
-  <summary><strong>Ещё экраны (О приложении и пустые состояния)</strong></summary>
+  <summary><strong>Ещё экраны (пустые состояния)</strong></summary>
   <br />
 
-| О приложении | Профили (пусто) | Логи (пусто) |
-| :---: | :---: | :---: |
-| <img src="screenshots/en/11_info_screen.png" width="200" alt="О приложении" /> | <img src="screenshots/en/06_profiles_empty.png" width="200" alt="Пустой список профилей" /> | <img src="screenshots/en/08_logs_empty.png" width="200" alt="Пустые логи" /> |
+| Профили (пусто) | Логи (пусто) |
+| :---: | :---: |
+| <img src="screenshots/en/06_profiles_empty.png" width="200" alt="Пустой список профилей" /> | <img src="screenshots/en/08_logs_empty.png" width="200" alt="Пустые логи" /> |
 
 </details>
 
@@ -175,7 +175,6 @@ flowchart TB
 | **Профили (Profiles)** | `profiles` | Список и CRUD профилей, чипы подписок и ручное обновление, пакетный импорт ссылок/JSON/буфера/QR, экспорт и пустое состояние |
 | **Логи (Logs)** | `logs` | Лента на 2 000 строк с фильтрами `All` / `Core` / `Android`, счётчиками, автопрокруткой, отправкой и очисткой |
 | **Общие настройки** | `settings` | Язык, режим подключения (`VPN` / `PROXY`), раздельное туннелирование, скорость в уведомлении, раздача по LAN и буфер обмена |
-| **Настройки профиля** | `profile_settings/{profileId}` | `debug_timing`, хост/порт/авторизация SOCKS5, `google_host`, `sni`, `script_keys`, `tunnel_key`, `coalesce_step_ms`, `idle_slots_per_bucket` и импорт из файла/буфера |
 | **О приложении (Info)** | `info` | Описание проекта, ссылки на GitHub ядра и клиента, версии приложения и движка |
 | **Сканер QR** | `ScannerActivity` | Вертикальный сканер QR-кодов в реальном времени (CameraX + ZXing) |
 | **Плитка QS** | `VpnTileService` | Быстрый переключатель VPN в шторке уведомлений |
@@ -219,7 +218,7 @@ flowchart TB
 - **Deep Link / пакетный импорт:** вставьте одну или несколько ссылок `goose-relay://`, «голый» Base64 JSON или обычный JSON (строки с `#`, `//` и `;` игнорируются как комментарии).
 - **URL подписки:** добавьте ссылку `http://` или `https://` в разделе **Профили** и нажмите кнопку обновления (`↻`).
 - **QR-код:** отсканируйте QR-код профиля встроенным сканером CameraX.
-- **JSON-файл:** откройте файл `.json` напрямую в GooseRelayVPN или импортируйте из **Настроек профиля**.
+- **JSON-файл:** откройте файл `.json` напрямую в GooseRelayVPN или импортируйте через меню `+` во вкладке **Профили**.
 
 ---
 
