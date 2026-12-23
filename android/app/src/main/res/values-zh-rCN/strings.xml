@@ -100,7 +100,6 @@
     <string name="profiles_validation_auth_mismatch">socks_user 和 socks_pass 必须同时填写或同时留空</string>
     <string name="profiles_import_failed_general">导入失败：无效的 JSON、URL 或 goose-relay:// 格式。</string>
     <string name="profiles_selected">已选择</string>
-    <string name="profiles_update_success">已成功从远程服务器更新配置文件</string>
     <string name="profiles_update_error">更新配置文件失败：%1$s</string>
     <string name="profiles_invalid_json_format">JSON 格式无效</string>
     <string name="profiles_import_failed_msg">导入失败：%1$s</string>
@@ -226,10 +225,26 @@
     <string name="subscriptions_error_http">订阅服务器返回错误</string>
     <string name="subscriptions_error_redirect">重定向过多或无效</string>
     <string name="subscriptions_error_network">无法下载订阅</string>
-    <string name="profiles_url_choice_dialog_title">检测到网页链接</string>
-    <string name="profiles_url_choice_dialog_desc">该链接以 http(s) 开头。您是要将其添加为订阅源（推荐），还是作为单个配置文件 JSON 导入？</string>
-    <string name="profiles_import_as_subscription_btn">添加为订阅</string>
-    <string name="profiles_import_as_single_profile_btn">单个配置 JSON</string>
+    <string name="btn_copy">复制</string>
+    <string name="btn_import">导入</string>
+    <string name="profiles_import_dialog_title">导入配置文件</string>
+    <string name="profiles_import_dialog_hint">每行粘贴一个 goose-relay:// 链接或 JSON</string>
+    <string name="profiles_import_dialog_paste">粘贴</string>
+    <string name="profiles_import_dialog_scan_qr">扫码</string>
+    <string name="profiles_imported_count_msg">已导入配置：%d</string>
+    <string name="profiles_clipboard_empty_msg">剪贴板中未找到配置文件链接</string>
+    <string name="profiles_qr_scan_cancelled">二维码扫描已取消</string>
+    <string name="profiles_qr_scan_no_code">未找到有效的配置文件二维码</string>
+    <string name="profiles_invalid_link_msg">无效的配置文件链接</string>
+    <string name="profiles_import_is_subscription_error">此网址为订阅链接，请从订阅导入。</string>
+    <string name="profiles_import_switch_to_subscription_btn">作为订阅添加</string>
+    <string name="profiles_clear_input_cd">清除输入</string>
+    <string name="profiles_share_copied">链接已复制到剪贴板</string>
+    <string name="subscriptions_name_placeholder">例如：我的订阅（可选）</string>
+    <string name="subscriptions_url_placeholder">https://example.com/sub/...</string>
+    <string name="subscriptions_scan_qr">扫描订阅二维码</string>
+    <string name="subscriptions_share_qr">订阅二维码</string>
+    <string name="subscriptions_last_updated">更新时间：%s</string>
     <!-- Spoken by TalkBack only -->
     <string name="a11y_expanded">已展开</string>
     <string name="a11y_collapsed">已折叠</string>
@@ -239,6 +254,7 @@
     <string name="a11y_profile_edit">编辑 %1$s</string>
     <string name="a11y_profile_delete">删除 %1$s</string>
     <string name="a11y_subscription_refresh">刷新 %1$s</string>
+    <string name="a11y_subscription_share_qr">%1$s 的二维码</string>
     <string name="a11y_delete_script_key">删除脚本密钥 %1$s</string>
     <string name="a11y_download_stats">下载：%1$s，总计 %2$s</string>
     <string name="a11y_upload_stats">上传：%1$s，总计 %2$s</string>

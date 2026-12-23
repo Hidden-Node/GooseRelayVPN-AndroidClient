@@ -100,7 +100,6 @@
     <string name="profiles_validation_auth_mismatch">socks_user and socks_pass must both be set or both be empty</string>
     <string name="profiles_import_failed_general">Import failed: invalid JSON, URL, or goose-relay:// format.</string>
     <string name="profiles_selected">Selected</string>
-    <string name="profiles_update_success">Profile updated from remote successfully</string>
     <string name="profiles_update_error">Failed to update profile: %1$s</string>
     <string name="profiles_invalid_json_format">Invalid JSON format</string>
     <string name="profiles_import_failed_msg">Import failed: %1$s</string>
@@ -232,10 +231,26 @@
     <string name="subscriptions_error_http">Subscription server returned an error</string>
     <string name="subscriptions_error_redirect">Too many or invalid redirects</string>
     <string name="subscriptions_error_network">Could not download the subscription</string>
-    <string name="profiles_url_choice_dialog_title">Web Link Detected</string>
-    <string name="profiles_url_choice_dialog_desc">The entered link starts with http(s). Would you like to add it as a Subscription feed (recommended), or import it as a single Profile JSON?</string>
-    <string name="profiles_import_as_subscription_btn">Add Subscription</string>
-    <string name="profiles_import_as_single_profile_btn">Single Profile JSON</string>
+    <string name="btn_copy">Copy</string>
+    <string name="btn_import">Import</string>
+    <string name="profiles_import_dialog_title">Import Profiles</string>
+    <string name="profiles_import_dialog_hint">Paste goose-relay:// link(s) or JSON, one per line</string>
+    <string name="profiles_import_dialog_paste">Paste</string>
+    <string name="profiles_import_dialog_scan_qr">Scan QR</string>
+    <string name="profiles_imported_count_msg">Profiles imported: %d</string>
+    <string name="profiles_clipboard_empty_msg">No profile link found in clipboard</string>
+    <string name="profiles_qr_scan_cancelled">QR scan cancelled</string>
+    <string name="profiles_qr_scan_no_code">No valid profile QR code found</string>
+    <string name="profiles_invalid_link_msg">Invalid profile link</string>
+    <string name="profiles_import_is_subscription_error">This is a subscription URL. Please import it as a subscription.</string>
+    <string name="profiles_import_switch_to_subscription_btn">Add as Subscription</string>
+    <string name="profiles_clear_input_cd">Clear input</string>
+    <string name="profiles_share_copied">URL copied to clipboard</string>
+    <string name="subscriptions_name_placeholder">e.g. My Subscription (Optional)</string>
+    <string name="subscriptions_url_placeholder">https://example.com/sub/...</string>
+    <string name="subscriptions_scan_qr">Scan subscription QR code</string>
+    <string name="subscriptions_share_qr">Subscription QR Code</string>
+    <string name="subscriptions_last_updated">Updated: %s</string>
     <!-- Spoken by TalkBack only -->
     <string name="a11y_expanded">Expanded</string>
     <string name="a11y_collapsed">Collapsed</string>
@@ -245,6 +260,7 @@
     <string name="a11y_profile_edit">Edit %1$s</string>
     <string name="a11y_profile_delete">Delete %1$s</string>
     <string name="a11y_subscription_refresh">Refresh %1$s</string>
+    <string name="a11y_subscription_share_qr">QR code for %1$s</string>
     <string name="a11y_delete_script_key">Delete script key %1$s</string>
     <string name="a11y_download_stats">Download: %1$s, total %2$s</string>
     <string name="a11y_upload_stats">Upload: %1$s, total %2$s</string>
