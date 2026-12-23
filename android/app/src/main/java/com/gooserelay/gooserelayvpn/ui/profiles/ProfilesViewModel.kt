@@ -26,9 +26,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 import javax.inject.Inject
 
 @HiltViewModel
@@ -77,6 +74,19 @@ class ProfilesViewModel @Inject constructor(
     fun addProfile(profile: ProfileEntity) {
         viewModelScope.launch {
             profileRepository.insertProfileAndSelectIfFirst(profile)
+        }
+    }
+
+    fun addProfiles(profiles: List<ProfileEntity>) {
+        if (profiles.isEmpty()) return
+        viewModelScope.launch {
+            // Descending timestamps preserve input order under ORDER BY createdAt DESC.
+            val baseCreatedAt = System.currentTimeMillis()
+            profiles.forEachIndexed { index, profile ->
+                profileRepository.insertProfileAndSelectIfFirst(
+                    profile.copy(createdAt = baseCreatedAt - index)
+                )
+            }
         }
     }
 
@@ -223,51 +233,28 @@ class ProfilesViewModel @Inject constructor(
         else -> R.string.subscriptions_error_network
     }
 
-    fun importProfileFromUrl(url: String, context: Context) {
-        viewModelScope.launch {
-            updateStarted()
-            try {
-                val json = withContext(Dispatchers.IO) {
-                    val connection = URL(url).openConnection() as HttpURLConnection
-                    connection.requestMethod = "GET"
-                    connection.connectTimeout = 10000
-                    connection.readTimeout = 10000
-                    val code = connection.responseCode
-                    if (code / 100 != 2) {
-                        val errorBody = try {
-                            connection.errorStream?.bufferedReader()?.use { it.readText() }?.take(200) ?: ""
-                        } catch (_: Exception) { "" }
-                        throw IOException("HTTP $code: $errorBody")
-                    }
-                    connection.inputStream.bufferedReader().use { it.readText() }
-                }
-
-                val profile = parseProfileFromJson(json)
-                if (profile != null) {
-                    addProfile(profile)
-                    _updateMessage.value = context.getString(R.string.profiles_update_success)
-                } else {
-                    _updateMessage.value = context.getString(R.string.profiles_import_failed_msg, context.getString(R.string.profiles_invalid_json_format))
-                }
-            } catch (e: Exception) {
-                _updateMessage.value = context.getString(R.string.profiles_import_failed_msg, e.localizedMessage ?: context.getString(R.string.common_unknown_error))
-            } finally {
-                updateFinished()
-            }
-        }
-    }
-
     fun clearUpdateMessage() {
         _updateMessage.value = null
     }
 
-    fun importProfileFromUri(uri: Uri, resolver: ContentResolver, defaultName: String?, onInvalid: () -> Unit) {
+    fun importProfileFromUri(
+        uri: Uri,
+        resolver: ContentResolver,
+        defaultName: String?,
+        onSuccess: () -> Unit = {},
+        onInvalid: () -> Unit
+    ) {
         viewModelScope.launch {
             val profile = withContext(Dispatchers.IO) {
                 val raw = resolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }.orEmpty()
                 if (raw.isBlank()) null else parseProfileFromJson(raw, defaultName)
             }
-            if (profile != null) addProfile(profile) else onInvalid()
+            if (profile != null) {
+                addProfile(profile)
+                onSuccess()
+            } else {
+                onInvalid()
+            }
         }
     }
 

@@ -111,6 +111,18 @@ class ProfilesViewModelParseTest {
     }
 
     @Test
+    fun `openAddSubscriptionDialog with no arg resets url to empty`() {
+        val viewModel = vm()
+        viewModel.openAddSubscriptionDialog(initialUrl = "https://example.com/feed")
+        viewModel.openAddSubscriptionDialog()
+        val state = viewModel.addSubscription.value
+        assertThat(state.visible).isTrue()
+        assertThat(state.url).isEmpty()
+        assertThat(state.name).isEmpty()
+        assertThat(state.errorRes).isNull()
+    }
+
+    @Test
     fun `extractWebUrl with valid http and https urls`() {
         assertThat(ProfilesViewModel.extractWebUrl("http://example.com/sub")).isEqualTo("http://example.com/sub")
         assertThat(ProfilesViewModel.extractWebUrl("https://example.com/sub")).isEqualTo("https://example.com/sub")
