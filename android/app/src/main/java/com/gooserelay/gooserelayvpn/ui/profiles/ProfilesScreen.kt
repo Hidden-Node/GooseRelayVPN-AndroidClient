@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -86,6 +88,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -268,8 +277,15 @@ fun ProfilesScreen(
                         }
                     }
                     if (isUpdating) {
+                        val working = stringResource(R.string.a11y_working)
                         CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp).padding(4.dp),
+                            modifier = Modifier
+                                .size(24.dp)
+                                .padding(4.dp)
+                                .semantics {
+                                    contentDescription = working
+                                    liveRegion = LiveRegionMode.Polite
+                                },
                             strokeWidth = 2.dp,
                             color = MdvColor.Primary
                         )
@@ -427,7 +443,10 @@ fun ProfilesScreen(
                     }
                 } else {
                     LazyColumn(
-                        modifier = Modifier.fillMaxSize().padding(horizontal = MdvSpace.S3),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = MdvSpace.S3)
+                            .selectableGroup(),
                         verticalArrangement = Arrangement.spacedBy(MdvSpace.S2)
                     ) {
                         items(displayedProfiles, key = { it.id }) { profile ->
@@ -439,7 +458,12 @@ fun ProfilesScreen(
                             Card(
                                 onClick = { viewModel.selectProfile(profile.id) },
                                 enabled = !isUpdating,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .semantics {
+                                        selected = profile.isSelected
+                                        role = Role.RadioButton
+                                    },
                                 colors = CardDefaults.cardColors(
                                     containerColor = cardContainer,
                                     contentColor = MdvColor.OnSurface,
@@ -454,7 +478,7 @@ fun ProfilesScreen(
                                     if (profile.isSelected) {
                                         Icon(
                                             Icons.Filled.CheckCircle,
-                                            contentDescription = stringResource(R.string.profiles_selected),
+                                            contentDescription = null,
                                             tint = ConnectedGreen,
                                             modifier = Modifier.size(24.dp)
                                         )
@@ -470,7 +494,7 @@ fun ProfilesScreen(
                                         onClick = { editingId = profile.id; showEditor = true },
                                         enabled = !isUpdating
                                     ) {
-                                        Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.action_edit))
+                                        Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.a11y_profile_edit, profile.name))
                                     }
 
                                     var shareMenuExpanded by remember { mutableStateOf(false) }
@@ -479,7 +503,7 @@ fun ProfilesScreen(
                                             onClick = { shareMenuExpanded = true },
                                             enabled = !isUpdating
                                         ) {
-                                            Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.action_share))
+                                            Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.a11y_profile_share, profile.name))
                                         }
                                         DropdownMenu(
                                             expanded = shareMenuExpanded,
@@ -537,7 +561,7 @@ fun ProfilesScreen(
                                         onClick = { pendingDeleteId = profile.id },
                                         enabled = !isUpdating
                                     ) {
-                                        Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.profiles_delete))
+                                        Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.a11y_profile_delete, profile.name))
                                     }
                                 }
                             }
@@ -829,9 +853,18 @@ private fun ProfileEditorDialog(
                 verticalArrangement = Arrangement.spacedBy(MdvSpace.S2)
             ) {
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.profiles_name)) })
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .toggleable(
+                            value = debugTiming,
+                            role = Role.Switch,
+                            onValueChange = { debugTiming = it }
+                        ),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
                     Text(stringResource(R.string.settings_debug_timing))
-                    Switch(checked = debugTiming, onCheckedChange = { debugTiming = it })
+                    Switch(checked = debugTiming, onCheckedChange = null)
                 }
                 var socksHostExpanded by remember { mutableStateOf(false) }
                 ExposedDropdownMenuBox(
@@ -946,6 +979,7 @@ private fun ScriptKeysEditor(
                             singleLine = true
                         )
                     }
+                    val keyLabel = entry.account.ifBlank { (index + 1).toString() }
                     IconButton(
                         onClick = {
                             val newEntries = entries.toMutableList()
@@ -955,7 +989,7 @@ private fun ScriptKeysEditor(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Delete,
-                            contentDescription = stringResource(R.string.profiles_delete),
+                            contentDescription = stringResource(R.string.a11y_delete_script_key, keyLabel),
                             tint = MdvColor.Error
                         )
                     }
@@ -1013,14 +1047,26 @@ private fun AddSubscriptionDialog(
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
-                state.errorRes?.let { Text(stringResource(it), color = MdvColor.Error) }
+                state.errorRes?.let {
+                    Text(
+                        stringResource(it),
+                        color = MdvColor.Error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                    )
+                }
             }
         },
         confirmButton = {
             Button(onClick = onSubmit, enabled = !state.submitting) {
                 if (state.submitting) {
+                    val working = stringResource(R.string.a11y_working)
                     CircularProgressIndicator(
-                        modifier = Modifier.size(MdvSpace.S4),
+                        modifier = Modifier
+                            .size(MdvSpace.S4)
+                            .semantics {
+                                contentDescription = working
+                                liveRegion = LiveRegionMode.Polite
+                            },
                         strokeWidth = 2.dp,
                         color = MdvColor.OnPrimary
                     )
@@ -1063,7 +1109,11 @@ private fun ManageSubscriptionsDialog(
                                 modifier = Modifier.fillMaxWidth().padding(MdvSpace.S2),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .semantics(mergeDescendants = true) {}
+                                ) {
                                     Text(subscription.name)
                                     Text(
                                         stringResource(
@@ -1079,7 +1129,7 @@ private fun ManageSubscriptionsDialog(
                                 ) {
                                     Icon(
                                         Icons.Filled.Refresh,
-                                        contentDescription = stringResource(R.string.subscriptions_refresh)
+                                        contentDescription = stringResource(R.string.a11y_subscription_refresh, subscription.name)
                                     )
                                 }
                                 IconButton(
@@ -1088,7 +1138,7 @@ private fun ManageSubscriptionsDialog(
                                 ) {
                                     Icon(
                                         Icons.Filled.Delete,
-                                        contentDescription = stringResource(R.string.subscriptions_delete)
+                                        contentDescription = stringResource(R.string.a11y_profile_delete, subscription.name)
                                     )
                                 }
                             }

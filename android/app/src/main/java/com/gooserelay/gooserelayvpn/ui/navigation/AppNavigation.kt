@@ -90,7 +90,7 @@ fun AppNavigation() {
                         icon = {
                             Icon(
                                 icons[screen.route] ?: Icons.Filled.Home,
-                                contentDescription = title,
+                                contentDescription = null,
                                 tint = if (selected) MdvColor.PrimaryContainer else MdvColor.Secondary.copy(alpha = 0.65f)
                             )
                         },

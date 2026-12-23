@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
@@ -33,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
@@ -192,8 +194,19 @@ fun SettingsScreen(
                 textAlign = TextAlign.Left
             )
 
-            Text(stringResource(R.string.settings_debug_timing))
-            Switch(checked = debugTiming, onCheckedChange = { debugTiming = it })
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(
+                        value = debugTiming,
+                        role = Role.Switch,
+                        onValueChange = { debugTiming = it }
+                    ),
+                verticalArrangement = Arrangement.spacedBy(MdvSpace.S2)
+            ) {
+                Text(stringResource(R.string.settings_debug_timing))
+                Switch(checked = debugTiming, onCheckedChange = null)
+            }
             OutlinedTextField(socksHost, { socksHost = it }, label = { Text(stringResource(R.string.settings_socks_host)) }, textStyle = contentTextStyle, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(socksPort, { socksPort = it.filter(Char::isDigit) }, label = { Text(stringResource(R.string.settings_socks_port)) }, textStyle = contentTextStyle, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(socksUser, { socksUser = it }, label = { Text(stringResource(R.string.settings_socks_user)) }, textStyle = contentTextStyle, modifier = Modifier.fillMaxWidth())

@@ -1,7 +1,6 @@
 package com.gooserelay.gooserelayvpn.ui.home
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,6 +18,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -105,7 +109,12 @@ fun MdvConnectionTelemetryCard(
                     vpnState == VpnManager.VpnState.CONNECTED ||
                     vpnState == VpnManager.VpnState.CONNECTING
                 ) {
-                    Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(start = MdvSpace.S2)) {
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        modifier = Modifier
+                            .padding(start = MdvSpace.S2)
+                            .semantics(mergeDescendants = true) {}
+                    ) {
                         Text(
                             text = stringResource(R.string.home_status_session),
                             style = MaterialTheme.typography.labelSmall,
@@ -131,8 +140,15 @@ fun MdvConnectionTelemetryCard(
                     horizontalArrangement = Arrangement.spacedBy(MdvSpace.S3)
                 ) {
                     // Download Column
+                    val downloadA11y = stringResource(
+                        R.string.a11y_download_stats,
+                        TrafficFormatters.formatSpeed(downBps),
+                        TrafficFormatters.formatBytes(downloadTotalBytes)
+                    )
                     androidx.compose.material3.Surface(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clearAndSetSemantics { contentDescription = downloadA11y },
                         shape = RoundedCornerShape(MdvRadius.Md),
                         color = MdvColor.SurfaceHigh
                     ) {
@@ -162,8 +178,15 @@ fun MdvConnectionTelemetryCard(
                     }
 
                     // Upload Column
+                    val uploadA11y = stringResource(
+                        R.string.a11y_upload_stats,
+                        TrafficFormatters.formatSpeed(upBps),
+                        TrafficFormatters.formatBytes(uploadTotalBytes)
+                    )
                     androidx.compose.material3.Surface(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clearAndSetSemantics { contentDescription = uploadA11y },
                         shape = RoundedCornerShape(MdvRadius.Md),
                         color = MdvColor.SurfaceHigh
                     ) {
@@ -216,7 +239,9 @@ fun MdvConnectionTelemetryCard(
                         androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(MdvSpace.S2))
 
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics(mergeDescendants = true) {},
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
@@ -233,8 +258,15 @@ fun MdvConnectionTelemetryCard(
                         }
                         androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(6.dp))
 
+                        val sessionsA11y = stringResource(
+                            R.string.a11y_sessions_stats,
+                            scanStatus.statsSessionsOpen,
+                            scanStatus.statsSessionsClose
+                        )
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clearAndSetSemantics { contentDescription = sessionsA11y },
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
@@ -251,8 +283,15 @@ fun MdvConnectionTelemetryCard(
                         }
                         androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(6.dp))
 
+                        val pollsA11y = stringResource(
+                            R.string.a11y_polls_stats,
+                            scanStatus.statsPollsOk,
+                            scanStatus.statsPollsFail
+                        )
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clearAndSetSemantics { contentDescription = pollsA11y },
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
@@ -269,8 +308,15 @@ fun MdvConnectionTelemetryCard(
                         }
                         androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(6.dp))
 
+                        val coreTrafficA11y = stringResource(
+                            R.string.a11y_core_traffic_stats,
+                            scanStatus.statsBytesOut,
+                            scanStatus.statsBytesIn
+                        )
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clearAndSetSemantics { contentDescription = coreTrafficA11y },
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
@@ -325,19 +371,38 @@ fun MdvConnectionTelemetryCard(
                 Column(
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics(mergeDescendants = true) {},
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
                         Text(stringResource(R.string.home_status_socks5_proxy), style = MaterialTheme.typography.bodySmall, color = MdvColor.OnSurfaceVariant)
                         Text("$proxyHost:$proxyPort", style = MaterialTheme.typography.bodySmall, color = MdvColor.OnSurface, fontWeight = FontWeight.Bold)
                     }
                     if (socksAuthEnabled) {
                         androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(MdvSpace.S1))
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics(mergeDescendants = true) {},
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
                             Text(stringResource(R.string.home_status_socks5_auth), style = MaterialTheme.typography.bodySmall, color = MdvColor.OnSurfaceVariant)
                             Text(stringResource(R.string.home_status_enabled), style = MaterialTheme.typography.bodySmall, color = MdvColor.OnSurface, fontWeight = FontWeight.Bold)
                         }
                         if (socksUser.isNotBlank()) {
                             androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(2.dp))
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            val credentialsA11y = stringResource(
+                                R.string.a11y_credentials_label,
+                                "$socksUser:$socksPass"
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clearAndSetSemantics { contentDescription = credentialsA11y },
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
                                 Text(stringResource(R.string.home_status_credentials), style = MaterialTheme.typography.bodySmall, color = MdvColor.OnSurfaceVariant)
                                 Text("$socksUser:$socksPass", style = MaterialTheme.typography.bodySmall, color = MdvColor.OnSurfaceVariant)
                             }
@@ -355,9 +420,8 @@ fun MdvProfileSelectorCard(
     onNavigateToProfiles: () -> Unit
 ) {
     MdvCardHigh(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onNavigateToProfiles)
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onNavigateToProfiles
     ) {
         Row(
             modifier = Modifier
@@ -394,7 +458,9 @@ fun MdvErrorCard(msg: String) {
             text = msg,
             style = MaterialTheme.typography.bodyMedium,
             color = DisconnectedRed,
-            modifier = Modifier.padding(MdvSpace.S3),
+            modifier = Modifier
+                .padding(MdvSpace.S3)
+                .semantics { liveRegion = LiveRegionMode.Polite },
             textAlign = TextAlign.Center
         )
     }

@@ -7,6 +7,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,6 +79,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -360,7 +368,8 @@ fun GlobalSettingsScreen(vm: GlobalSettingsViewModel = viewModel()) {
                                         Text(
                                             stringResource(R.string.split_tunnel_empty_apps_warning),
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = MdvColor.Error
+                                            color = MdvColor.Error,
+                                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                                         )
                                     }
                                 }
@@ -387,14 +396,20 @@ fun GlobalSettingsScreen(vm: GlobalSettingsViewModel = viewModel()) {
                         verticalArrangement = Arrangement.spacedBy(MdvSpace.S3)
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .toggleable(
+                                    value = draft.internetSharingEnabled,
+                                    role = Role.Switch,
+                                    onValueChange = { draft = draft.copy(internetSharingEnabled = it) }
+                                ),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(stringResource(R.string.global_sharing_internet), style = MaterialTheme.typography.titleMedium)
                             Switch(
                                 checked = draft.internetSharingEnabled,
-                                onCheckedChange = { draft = draft.copy(internetSharingEnabled = it) }
+                                onCheckedChange = null
                             )
                         }
 
@@ -735,7 +750,11 @@ private fun AppRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onToggle() }
+            .toggleable(
+                value = checked,
+                role = Role.Checkbox,
+                onValueChange = { onToggle() }
+            )
             .padding(vertical = MdvSpace.S1),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -766,7 +785,7 @@ private fun AppRow(
         }
         Checkbox(
             checked = checked,
-            onCheckedChange = { onToggle() }
+            onCheckedChange = null
         )
     }
 }
@@ -780,7 +799,14 @@ private fun RowSwitch(
     onChecked: (Boolean) -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                role = Role.Switch,
+                onValueChange = onChecked
+            ),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -801,7 +827,7 @@ private fun RowSwitch(
                 )
             }
         }
-        Switch(checked = checked, onCheckedChange = onChecked, enabled = enabled)
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 
@@ -876,13 +902,17 @@ private fun LanguagePickerCard() {
     } ?: options.first()
 
     var expanded by remember { mutableStateOf(false) }
+    val langExpandedState = stringResource(
+        if (expanded) R.string.a11y_expanded else R.string.a11y_collapsed
+    )
 
     MdvCardHigh(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { expanded = !expanded }
+                    .clickable(role = Role.Button) { expanded = !expanded }
+                    .semantics { stateDescription = langExpandedState }
                     .padding(MdvSpace.S3),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -918,13 +948,17 @@ private fun LanguagePickerCard() {
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = MdvSpace.S2, vertical = MdvSpace.S1)
+                        .selectableGroup()
                 ) {
                     options.forEach { option ->
                         val isSelected = option == selectedOption
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable {
+                                .selectable(
+                                    selected = isSelected,
+                                    role = Role.RadioButton
+                                ) {
                                     expanded = false
                                     AppCompatDelegate.setApplicationLocales(
                                         if (option.tag == null) LocaleListCompat.getEmptyLocaleList()
@@ -944,7 +978,7 @@ private fun LanguagePickerCard() {
                             if (isSelected) {
                                 Icon(
                                     imageVector = Icons.Filled.Check,
-                                    contentDescription = stringResource(option.labelRes),
+                                    contentDescription = null,
                                     tint = MdvColor.Primary,
                                     modifier = Modifier.size(20.dp)
                                 )

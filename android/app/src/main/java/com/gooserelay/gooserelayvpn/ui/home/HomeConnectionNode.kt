@@ -25,6 +25,8 @@ import com.gooserelay.gooserelayvpn.ui.theme.supportsEnhancedGlow
 @Composable
 fun MdvConnectionNodeButton(
     isConnected: Boolean,
+    isConnecting: Boolean,
+    isDisconnecting: Boolean,
     shouldPulse: Boolean,
     pulseScale: Float,
     statusColor: Color,
@@ -75,10 +77,10 @@ fun MdvConnectionNodeButton(
             ) {
                 Icon(
                     imageVector = Icons.Filled.PowerSettingsNew,
-                    contentDescription = if (isConnected) {
-                        stringResource(R.string.home_disconnect)
-                    } else {
-                        stringResource(R.string.home_connect)
+                    contentDescription = when {
+                        isConnected || isDisconnecting -> stringResource(R.string.home_disconnect)
+                        isConnecting -> stringResource(R.string.a11y_cancel_connection)
+                        else -> stringResource(R.string.home_connect)
                     },
                     modifier = Modifier.size(48.dp),
                     tint = MdvColor.OnPrimaryContainer
