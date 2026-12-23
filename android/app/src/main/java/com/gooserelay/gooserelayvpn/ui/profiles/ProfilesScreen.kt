@@ -95,6 +95,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -490,11 +491,12 @@ fun ProfilesScreen(
                                         Text("${profile.socksHost}:${profile.socksPort}")
                                     }
 
+                                    val profileLabel = profile.name.ifBlank { stringResource(R.string.profiles_dialog_new_title) }
                                     IconButton(
                                         onClick = { editingId = profile.id; showEditor = true },
                                         enabled = !isUpdating
                                     ) {
-                                        Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.a11y_profile_edit, profile.name))
+                                        Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.a11y_profile_edit, profileLabel))
                                     }
 
                                     var shareMenuExpanded by remember { mutableStateOf(false) }
@@ -503,7 +505,7 @@ fun ProfilesScreen(
                                             onClick = { shareMenuExpanded = true },
                                             enabled = !isUpdating
                                         ) {
-                                            Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.a11y_profile_share, profile.name))
+                                            Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.a11y_profile_share, profileLabel))
                                         }
                                         DropdownMenu(
                                             expanded = shareMenuExpanded,
@@ -561,7 +563,7 @@ fun ProfilesScreen(
                                         onClick = { pendingDeleteId = profile.id },
                                         enabled = !isUpdating
                                     ) {
-                                        Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.a11y_profile_delete, profile.name))
+                                        Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.a11y_profile_delete, profileLabel))
                                     }
                                 }
                             }
@@ -1024,9 +1026,22 @@ private fun AddSubscriptionDialog(
     onSubmit: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val working = stringResource(R.string.a11y_working)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.subscriptions_add)) },
+        title = {
+            Text(
+                stringResource(R.string.subscriptions_add),
+                modifier = if (state.submitting) {
+                    Modifier.semantics {
+                        stateDescription = working
+                        liveRegion = LiveRegionMode.Polite
+                    }
+                } else {
+                    Modifier
+                }
+            )
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(MdvSpace.S2)) {
                 OutlinedTextField(
@@ -1059,13 +1074,11 @@ private fun AddSubscriptionDialog(
         confirmButton = {
             Button(onClick = onSubmit, enabled = !state.submitting) {
                 if (state.submitting) {
-                    val working = stringResource(R.string.a11y_working)
                     CircularProgressIndicator(
                         modifier = Modifier
                             .size(MdvSpace.S4)
                             .semantics {
                                 contentDescription = working
-                                liveRegion = LiveRegionMode.Polite
                             },
                         strokeWidth = 2.dp,
                         color = MdvColor.OnPrimary
@@ -1123,13 +1136,14 @@ private fun ManageSubscriptionsDialog(
                                         color = MdvColor.OnSurfaceVariant
                                     )
                                 }
+                                val subLabel = subscription.name.ifBlank { stringResource(R.string.subscriptions_default_name) }
                                 IconButton(
                                     onClick = { onRefresh(subscription.id) },
                                     enabled = !isUpdating
                                 ) {
                                     Icon(
                                         Icons.Filled.Refresh,
-                                        contentDescription = stringResource(R.string.a11y_subscription_refresh, subscription.name)
+                                        contentDescription = stringResource(R.string.a11y_subscription_refresh, subLabel)
                                     )
                                 }
                                 IconButton(
@@ -1138,7 +1152,7 @@ private fun ManageSubscriptionsDialog(
                                 ) {
                                     Icon(
                                         Icons.Filled.Delete,
-                                        contentDescription = stringResource(R.string.a11y_profile_delete, subscription.name)
+                                        contentDescription = stringResource(R.string.a11y_profile_delete, subLabel)
                                     )
                                 }
                             }

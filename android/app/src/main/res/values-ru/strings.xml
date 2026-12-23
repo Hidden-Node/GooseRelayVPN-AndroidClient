@@ -243,7 +243,7 @@
     <string name="a11y_download_stats">Загрузка: %1$s, всего %2$s</string>
     <string name="a11y_upload_stats">Отправка: %1$s, всего %2$s</string>
     <string name="a11y_credentials_label">Учётные данные: %1$s</string>
-    <string name="a11y_sessions_stats">Сессии: %1$d открыто, %2$d закрыто</string>
-    <string name="a11y_polls_stats">Опросы: %1$d успешно, %2$d с ошибкой</string>
+    <string name="a11y_sessions_stats">Сессии: открыто %1$d, закрыто %2$d</string>
+    <string name="a11y_polls_stats">Опросы: успешно %1$d, с ошибкой %2$d</string>
     <string name="a11y_core_traffic_stats">Трафик ядра: %1$s исходящий, %2$s входящий</string>
 </resources>

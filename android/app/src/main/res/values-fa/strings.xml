@@ -243,7 +243,7 @@
     <string name="a11y_download_stats">دانلود: %1$s، مجموع %2$s</string>
     <string name="a11y_upload_stats">آپلود: %1$s، مجموع %2$s</string>
     <string name="a11y_credentials_label">اطلاعات ورود: %1$s</string>
-    <string name="a11y_sessions_stats">نشست‌ها: %1$d باز، %2$d بسته</string>
-    <string name="a11y_polls_stats">درخواست‌ها: %1$d موفق، %2$d ناموفق</string>
+    <string name="a11y_sessions_stats">نشست‌ها: باز %1$d، بسته %2$d</string>
+    <string name="a11y_polls_stats">درخواست‌ها: موفق %1$d، ناموفق %2$d</string>
     <string name="a11y_core_traffic_stats">ترافیک هسته: %1$s خروجی، %2$s ورودی</string>
 </resources>

@@ -249,7 +249,7 @@
     <string name="a11y_download_stats">Download: %1$s, total %2$s</string>
     <string name="a11y_upload_stats">Upload: %1$s, total %2$s</string>
     <string name="a11y_credentials_label">Credentials: %1$s</string>
-    <string name="a11y_sessions_stats">Sessions: %1$d open, %2$d closed</string>
-    <string name="a11y_polls_stats">Polls: %1$d succeeded, %2$d failed</string>
+    <string name="a11y_sessions_stats">Sessions: open %1$d, closed %2$d</string>
+    <string name="a11y_polls_stats">Polls: succeeded %1$d, failed %2$d</string>
     <string name="a11y_core_traffic_stats">Core traffic: %1$s out, %2$s in</string>
 </resources>

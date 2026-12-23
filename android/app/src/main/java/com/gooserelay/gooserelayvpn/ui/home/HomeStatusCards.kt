@@ -310,8 +310,8 @@ fun MdvConnectionTelemetryCard(
 
                         val coreTrafficA11y = stringResource(
                             R.string.a11y_core_traffic_stats,
-                            scanStatus.statsBytesOut,
-                            scanStatus.statsBytesIn
+                            scanStatus.statsBytesOut.ifBlank { "0 B" },
+                            scanStatus.statsBytesIn.ifBlank { "0 B" }
                         )
                         Row(
                             modifier = Modifier
