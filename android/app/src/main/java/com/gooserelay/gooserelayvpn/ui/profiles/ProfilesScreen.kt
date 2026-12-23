@@ -113,6 +113,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.gooserelay.gooserelayvpn.R
 import com.gooserelay.gooserelayvpn.data.local.ProfileEntity
 import com.gooserelay.gooserelayvpn.data.local.SubscriptionEntity
@@ -205,6 +208,8 @@ fun ProfilesScreen(
     var manageSubsSession by rememberSaveable { mutableIntStateOf(0) }
     var manageSubsFeedbackMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var manageSubsFeedbackIsError by rememberSaveable { mutableStateOf(false) }
+    var pendingOutsideSnackbar by rememberSaveable { mutableStateOf<String?>(null) }
+    val lifecycleOwner = LocalLifecycleOwner.current
     var pendingSubscriptionDelete by rememberSaveable { mutableStateOf<Long?>(null) }
     var showImportProfilesDialog by rememberSaveable { mutableStateOf(false) }
     var initialImportText by rememberSaveable { mutableStateOf("") }
@@ -227,26 +232,47 @@ fun ProfilesScreen(
     val clipboardManager = LocalClipboardManager.current
 
     LaunchedEffect(updateMessage) {
-        val msg = updateMessage ?: return@LaunchedEffect
+        val event = updateMessage ?: return@LaunchedEffect
+        val msg = when (event) {
+            UpdateMessage.SubscriptionAdded -> context.getString(R.string.subscriptions_added)
+            is UpdateMessage.SubscriptionUpdated ->
+                context.getString(R.string.subscriptions_updated, event.count)
+            is UpdateMessage.SubscriptionSyncSummary ->
+                context.getString(R.string.subscriptions_sync_summary, event.successes, event.total)
+            is UpdateMessage.Error -> context.getString(event.resId)
+        }
         viewModel.clearUpdateMessage()
         scope.launch { snackbarHostState.showSnackbar(msg) }
     }
 
-    LaunchedEffect(viewModel) {
-        viewModel.refreshEvents.collect { event ->
-            val errRes = event.errorRes
-            val isError = errRes != null
-            val msg = if (errRes != null) {
-                context.getString(errRes)
-            } else {
-                context.getString(R.string.subscriptions_updated, event.count ?: 0)
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.refreshEvents.collect { event ->
+                val errRes = event.errorRes
+                val isError = errRes != null
+                val msg = if (errRes != null) {
+                    context.getString(errRes)
+                } else {
+                    context.getString(R.string.subscriptions_updated, event.count ?: 0)
+                }
+                if (showManageSubscriptions && manageSubsSession == event.session) {
+                    manageSubsFeedbackMessage = msg
+                    manageSubsFeedbackIsError = isError
+                } else if (showManageSubscriptions) {
+                    // User closed and reopened into a newer session; show once dialog closes.
+                    pendingOutsideSnackbar = msg
+                } else {
+                    scope.launch { snackbarHostState.showSnackbar(msg) }
+                }
             }
-            if (showManageSubscriptions && manageSubsSession == event.session) {
-                manageSubsFeedbackMessage = msg
-                manageSubsFeedbackIsError = isError
-            } else {
-                scope.launch { snackbarHostState.showSnackbar(msg) }
-            }
+        }
+    }
+
+    LaunchedEffect(showManageSubscriptions, pendingOutsideSnackbar) {
+        val msg = pendingOutsideSnackbar ?: return@LaunchedEffect
+        if (!showManageSubscriptions) {
+            pendingOutsideSnackbar = null
+            snackbarHostState.showSnackbar(msg)
         }
     }
 
@@ -366,7 +392,7 @@ fun ProfilesScreen(
                             color = MdvColor.Primary
                         )
                     } else if (subscriptions.isNotEmpty()) {
-                        IconButton(onClick = { viewModel.refreshAllSubscriptions(context) }) {
+                        IconButton(onClick = { viewModel.refreshAllSubscriptions() }) {
                             Icon(
                                 Icons.Filled.Sync,
                                 contentDescription = stringResource(R.string.subscriptions_sync_all)
@@ -721,7 +747,7 @@ fun ProfilesScreen(
             state = addSubscriptionState,
             onNameChange = viewModel::onSubscriptionNameChange,
             onUrlChange = viewModel::onSubscriptionUrlChange,
-            onSubmit = { viewModel.submitSubscription(context) },
+            onSubmit = { viewModel.submitSubscription(context.getString(R.string.subscriptions_default_name)) },
             onDismiss = viewModel::dismissAddSubscriptionDialog
         )
     }
