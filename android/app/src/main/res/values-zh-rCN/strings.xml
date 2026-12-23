@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">GooseRelayVPN-HN</string>
     <string name="settings_title">设置</string>
-    <string name="profile_settings_title">配置文件设置</string>
     <string name="action_back">返回</string>
     <string name="action_close">关闭</string>
     <string name="action_more">更多</string>
@@ -158,7 +157,6 @@
     <string name="language_persian">فارسی</string>
     <string name="language_chinese">简体中文</string>
     <string name="language_russian">Русский</string>
-    <string name="settings_no_profile_title">未选择配置文件</string>
     <string name="settings_debug_timing">调试耗时统计</string>
     <string name="settings_socks_host">SOCKS 主机 (socks_host)</string>
     <string name="settings_socks_port">SOCKS 端口 (socks_port)</string>
@@ -166,14 +164,7 @@
     <string name="settings_socks_pass">SOCKS 密码 (socks_pass)</string>
     <string name="settings_google_host">谷歌主机 (google_host)</string>
     <string name="settings_sni">SNI (逗号分隔)</string>
-    <string name="settings_script_keys">脚本密钥 (每行一个)</string>
     <string name="settings_tunnel_key">隧道密钥 (tunnel_key)</string>
-    <string name="settings_import_file">导入文件</string>
-    <string name="settings_from_clipboard">从剪贴板</string>
-    <string name="settings_export_json_file">导出 JSON 文件</string>
-    <string name="settings_import_failed_invalid_format">导入失败：无效的 goose-relay:// 格式。</string>
-    <string name="settings_import_failed_invalid_json">导入失败：无效的 JSON 格式。</string>
-    <string name="settings_import_auth_mismatch">导入被拒绝：socks_user 和 socks_pass 必须同时填写或同时留空（SOCKS5 认证需要两个值）。</string>
     <string name="info_app_name_title">GooseRelayVPN</string>
     <string name="info_overview_subtitle">项目概览与构建信息</string>
     <string name="info_build_information">构建信息</string>

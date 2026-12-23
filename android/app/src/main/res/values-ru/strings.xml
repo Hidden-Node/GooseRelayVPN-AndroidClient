@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">GooseRelayVPN-HN</string>
     <string name="settings_title">Настройки</string>
-    <string name="profile_settings_title">Настройки профиля</string>
     <string name="action_back">Назад</string>
     <string name="action_close">Закрыть</string>
     <string name="action_more">Ещё</string>
@@ -158,7 +157,6 @@
     <string name="language_persian">فارسی</string>
     <string name="language_chinese">简体中文</string>
     <string name="language_russian">Русский</string>
-    <string name="settings_no_profile_title">Профиль не выбран</string>
     <string name="settings_debug_timing">Отладка таймингов</string>
     <string name="settings_socks_host">Хост SOCKS (socks_host)</string>
     <string name="settings_socks_port">Порт SOCKS (socks_port)</string>
@@ -166,14 +164,7 @@
     <string name="settings_socks_pass">Пароль SOCKS (socks_pass)</string>
     <string name="settings_google_host">Хост Google (google_host)</string>
     <string name="settings_sni">SNI (через запятую)</string>
-    <string name="settings_script_keys">Ключи скрипта (по одному на строку)</string>
     <string name="settings_tunnel_key">Ключ туннеля (tunnel_key)</string>
-    <string name="settings_import_file">Импорт файла</string>
-    <string name="settings_from_clipboard">Из буфера обмена</string>
-    <string name="settings_export_json_file">Экспорт JSON файла</string>
-    <string name="settings_import_failed_invalid_format">Ошибка импорта: неверный формат goose-relay://.</string>
-    <string name="settings_import_failed_invalid_json">Ошибка импорта: неверный формат JSON.</string>
-    <string name="settings_import_auth_mismatch">Импорт отклонен: socks_user и socks_pass должны быть оба заполнены или оба пусты (для авторизации SOCKS5 требуются оба значения).</string>
     <string name="info_app_name_title">GooseRelayVPN</string>
     <string name="info_overview_subtitle">Обзор проекта и параметры сборки</string>
     <string name="info_build_information">Информация о сборке</string>

@@ -27,7 +27,6 @@ import com.gooserelay.gooserelayvpn.ui.info.InfoScreen
 import com.gooserelay.gooserelayvpn.ui.logs.LogsScreen
 import com.gooserelay.gooserelayvpn.ui.profiles.ProfilesScreen
 import com.gooserelay.gooserelayvpn.ui.settings.GlobalSettingsScreen
-import com.gooserelay.gooserelayvpn.ui.settings.SettingsScreen
 import com.gooserelay.gooserelayvpn.ui.theme.MdvColor
 
 sealed class Screen(val route: String, @StringRes val titleRes: Int) {
@@ -36,7 +35,6 @@ sealed class Screen(val route: String, @StringRes val titleRes: Int) {
     data object Logs : Screen("logs", R.string.title_logs)
     data object Settings : Screen("settings", R.string.settings_title)
     data object Info : Screen("info", R.string.title_info)
-    data object ProfileSettings : Screen("profile_settings/{profileId}", R.string.profile_settings_title)
 }
 
 @Composable
@@ -76,54 +74,50 @@ fun AppNavigation() {
         Screen.Settings.route to Icons.Filled.Settings
     )
 
-    val showBottomBar = currentDestination?.route != Screen.ProfileSettings.route
-
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
         bottomBar = {
-            if (showBottomBar) {
-                NavigationBar(
-                    containerColor = MdvColor.Background.copy(alpha = 0.95f),
-                    tonalElevation = 0.dp
-                ) {
-                    bottomBarScreens.forEach { screen ->
-                        val selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true
-                        val title = stringResource(screen.titleRes)
-                        NavigationBarItem(
-                            icon = {
-                                Icon(
-                                    icons[screen.route] ?: Icons.Filled.Home,
-                                    contentDescription = null,
-                                    tint = if (selected) MdvColor.PrimaryContainer else MdvColor.Secondary.copy(alpha = 0.65f)
-                                )
-                            },
-                            label = {
-                                Text(
-                                    title,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 11.sp,
-                                        letterSpacing = 0.05.sp
-                                    ),
-                                    maxLines = 1,
-                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (selected) MdvColor.Primary else MdvColor.Secondary.copy(alpha = 0.65f)
-                                )
-                            },
-                            selected = selected,
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MdvColor.PrimaryContainer,
-                                selectedTextColor = MdvColor.Primary,
-                                unselectedIconColor = MdvColor.Secondary.copy(alpha = 0.65f),
-                                unselectedTextColor = MdvColor.Secondary.copy(alpha = 0.65f),
-                                indicatorColor = MdvColor.PrimaryContainer.copy(alpha = 0.12f)
-                            ),
-                            onClick = {
-                                navigateToRoot(screen)
-                            },
-                            alwaysShowLabel = true
-                        )
-                    }
+            NavigationBar(
+                containerColor = MdvColor.Background.copy(alpha = 0.95f),
+                tonalElevation = 0.dp
+            ) {
+                bottomBarScreens.forEach { screen ->
+                    val selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true
+                    val title = stringResource(screen.titleRes)
+                    NavigationBarItem(
+                        icon = {
+                            Icon(
+                                icons[screen.route] ?: Icons.Filled.Home,
+                                contentDescription = null,
+                                tint = if (selected) MdvColor.PrimaryContainer else MdvColor.Secondary.copy(alpha = 0.65f)
+                            )
+                        },
+                        label = {
+                            Text(
+                                title,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 11.sp,
+                                    letterSpacing = 0.05.sp
+                                ),
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selected) MdvColor.Primary else MdvColor.Secondary.copy(alpha = 0.65f)
+                            )
+                        },
+                        selected = selected,
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MdvColor.PrimaryContainer,
+                            selectedTextColor = MdvColor.Primary,
+                            unselectedIconColor = MdvColor.Secondary.copy(alpha = 0.65f),
+                            unselectedTextColor = MdvColor.Secondary.copy(alpha = 0.65f),
+                            indicatorColor = MdvColor.PrimaryContainer.copy(alpha = 0.12f)
+                        ),
+                        onClick = {
+                            navigateToRoot(screen)
+                        },
+                        alwaysShowLabel = true
+                    )
                 }
             }
         }
@@ -153,11 +147,6 @@ fun AppNavigation() {
             }
             composable(Screen.Settings.route) {
                 GlobalSettingsScreen()
-            }
-            composable(Screen.ProfileSettings.route) {
-                SettingsScreen(
-                    onBack = { navController.popBackStack() }
-                )
             }
             composable(Screen.Info.route) {
                 InfoScreen(onBack = { navController.popBackStack() })

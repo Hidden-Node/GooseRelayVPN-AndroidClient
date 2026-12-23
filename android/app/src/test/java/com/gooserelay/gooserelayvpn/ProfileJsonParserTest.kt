@@ -1,6 +1,5 @@
 package com.gooserelay.gooserelayvpn
 
-import androidx.lifecycle.SavedStateHandle
 import com.google.common.truth.Truth.assertThat
 import com.gooserelay.gooserelayvpn.data.local.ProfileDao
 import com.gooserelay.gooserelayvpn.data.local.ProfileEntity
@@ -9,7 +8,6 @@ import com.gooserelay.gooserelayvpn.data.local.SubscriptionEntity
 import com.gooserelay.gooserelayvpn.data.repository.ProfileRepository
 import com.gooserelay.gooserelayvpn.data.repository.SubscriptionRepository
 import com.gooserelay.gooserelayvpn.ui.profiles.ProfilesViewModel
-import com.gooserelay.gooserelayvpn.ui.settings.SettingsViewModel
 import com.gooserelay.gooserelayvpn.util.ConfigGenerator
 import com.gooserelay.gooserelayvpn.util.ProfileJsonParser
 import kotlinx.coroutines.flow.Flow
@@ -19,7 +17,7 @@ import org.junit.Test
 /**
  * Tests for the unified ProfileJsonParser (plan 027, Step 4). All entry
  * points (file intent via MainActivity, in-app file picker + URL import via
- * ProfilesViewModel, settings-page merge via SettingsViewModel) delegate to
+ * ProfilesViewModel, direct ProfileJsonParser.mergeInto) delegate to
  * this parser, so identical JSON produces identical profiles everywhere.
  *
  * NOTE: MainActivity.parseImportedProfile is private and needs an Activity +
@@ -36,8 +34,6 @@ class ProfileJsonParserTest {
             SubscriptionRepository(NoopSubscriptionDao(), dao)
         )
     }
-    private fun settingsVm() =
-        SettingsViewModel(ProfileRepository(NoopProfileDao()), SavedStateHandle())
 
     private class NoopSubscriptionDao : SubscriptionDao {
         override fun getAllSubscriptions(): Flow<List<SubscriptionEntity>> = emptyFlow()
@@ -151,7 +147,7 @@ class ProfileJsonParserTest {
 
     @Test
     fun `port 1080 survives the settings merge`() {
-        assertThat(settingsVm().importJsonToProfile(baseProfile(), """{"socks_port":1080}""")!!.socksPort)
+        assertThat(ProfileJsonParser.mergeInto(baseProfile(), """{"socks_port":1080}""")!!.socksPort)
             .isEqualTo(1080)
     }
 
@@ -241,7 +237,7 @@ class ProfileJsonParserTest {
 
     @Test
     fun `merge happy path replaces present fields keeps name`() {
-        val p = settingsVm().importJsonToProfile(baseProfile(), fullJson())!!
+        val p = ProfileJsonParser.mergeInto(baseProfile(), fullJson())!!
         assertThat(p.name).isEqualTo("Base")
         assertThat(p.debugTiming).isTrue()
         assertThat(p.socksHost).isEqualTo("0.0.0.0")
@@ -255,7 +251,7 @@ class ProfileJsonParserTest {
 
     @Test
     fun `merge absent fields keep existing values`() {
-        val p = settingsVm().importJsonToProfile(baseProfile(), """{"tunnel_key":"NEW"}""")!!
+        val p = ProfileJsonParser.mergeInto(baseProfile(), """{"tunnel_key":"NEW"}""")!!
         assertThat(p.socksHost).isEqualTo("9.9.9.9")
         assertThat(p.socksPort).isEqualTo(9999)
         assertThat(p.socksUser).isEqualTo("bu")
@@ -268,13 +264,13 @@ class ProfileJsonParserTest {
 
     @Test
     fun `merge sni primitive csv replaces`() {
-        val p = settingsVm().importJsonToProfile(baseProfile(), """{"sni":"a.com, b.com"}""")!!
+        val p = ProfileJsonParser.mergeInto(baseProfile(), """{"sni":"a.com, b.com"}""")!!
         assertThat(p.sniJson).isEqualTo("""["a.com","b.com"]""")
     }
 
     @Test
     fun `merge script keys primitive replaces`() {
-        val p = settingsVm().importJsonToProfile(baseProfile(), """{"script_keys":"plain"}""")!!
+        val p = ProfileJsonParser.mergeInto(baseProfile(), """{"script_keys":"plain"}""")!!
         assertThat(p.scriptKeysText).isEqualTo("plain")
     }
 
