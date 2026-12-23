@@ -1,11 +1,14 @@
 package com.gooserelay.gooserelayvpn.ui.profiles
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.util.Base64
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -19,6 +22,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,13 +37,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FolderSpecial
 import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Sync
@@ -57,8 +62,10 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
@@ -72,6 +79,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -95,7 +104,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -110,6 +118,7 @@ import com.gooserelay.gooserelayvpn.data.local.SubscriptionEntity
 import com.gooserelay.gooserelayvpn.ui.components.mdv.cards.MdvCardLow
 import com.gooserelay.gooserelayvpn.ui.components.mdv.controls.MdvBackTopAppBar
 import com.gooserelay.gooserelayvpn.ui.components.mdv.controls.MdvFilterChip
+import com.gooserelay.gooserelayvpn.ui.components.mdv.controls.MdvPrimaryActionButton
 import com.gooserelay.gooserelayvpn.ui.theme.ConnectedGreen
 import com.gooserelay.gooserelayvpn.ui.theme.MdvColor
 import com.gooserelay.gooserelayvpn.ui.theme.MdvRadius
@@ -117,11 +126,13 @@ import com.gooserelay.gooserelayvpn.ui.theme.MdvSpace
 import com.gooserelay.gooserelayvpn.ui.scanner.ScannerActivity
 import com.gooserelay.gooserelayvpn.util.ConfigGenerator
 import com.gooserelay.gooserelayvpn.util.GooseRelayProtocol
-import com.gooserelay.gooserelayvpn.util.ProfileJsonParser
 import com.gooserelay.gooserelayvpn.util.QrCodeUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 data class ScriptKeyEntry(
     val id: String = "",
@@ -182,7 +193,7 @@ fun ProfilesScreen(
     var pendingDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
     val profilePendingDelete = profiles.find { it.id == pendingDeleteId }
     var showErrorDialog by rememberSaveable { mutableStateOf<String?>(null) }
-    var menuExpanded by remember { mutableStateOf(false) }
+    var menuExpanded by rememberSaveable { mutableStateOf(false) }
     var exportTargetId by rememberSaveable { mutableStateOf<Long?>(null) }
     var shareQrProfileId by rememberSaveable { mutableStateOf<Long?>(null) }
     val subscriptionsOrNull by viewModel.subscriptions.collectAsState()
@@ -191,7 +202,9 @@ fun ProfilesScreen(
     var selectedSubscriptionId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showManageSubscriptions by rememberSaveable { mutableStateOf(false) }
     var pendingSubscriptionDelete by rememberSaveable { mutableStateOf<Long?>(null) }
-    var pendingImportUrl by rememberSaveable { mutableStateOf<String?>(null) }
+    var showImportProfilesDialog by rememberSaveable { mutableStateOf(false) }
+    var initialImportText by rememberSaveable { mutableStateOf("") }
+    var importDialogSession by rememberSaveable { mutableIntStateOf(0) }
     val displayedProfiles = remember(profiles, selectedSubscriptionId) {
         selectedSubscriptionId?.let { id -> profiles.filter { it.subscriptionId == id } }
             ?: profiles
@@ -231,36 +244,69 @@ fun ProfilesScreen(
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        selectedSubscriptionId = null
         val fileName = getFileNameFromUri(context, uri)
-        viewModel.importProfileFromUri(uri, context.contentResolver, fileName) {
-            showErrorDialog = context.getString(R.string.profiles_import_failed_general)
-        }
+        viewModel.importProfileFromUri(
+            uri = uri,
+            resolver = context.contentResolver,
+            defaultName = fileName,
+            onSuccess = {
+                selectedSubscriptionId = null
+                scope.launch {
+                    snackbarHostState.showSnackbar(
+                        context.getString(R.string.profiles_json_imported_msg)
+                    )
+                }
+            },
+            onInvalid = {
+                scope.launch {
+                    snackbarHostState.showSnackbar(
+                        context.getString(R.string.profiles_import_failed_general)
+                    )
+                }
+            }
+        )
     }
 
     val qrScanLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == android.app.Activity.RESULT_OK) {
-            val text = result.data?.getStringExtra(ScannerActivity.EXTRA_SCAN_RESULT)?.trim()
-            val detectedUrl = ProfilesViewModel.extractWebUrl(text)
-            if (!detectedUrl.isNullOrEmpty()) {
-                pendingImportUrl = detectedUrl
-            } else if (text.isNullOrBlank()) {
-                showErrorDialog = context.getString(R.string.profiles_import_failed_general)
-            } else {
-                val profile = GooseRelayProtocol.parse(text) ?: ProfileJsonParser.parse(text)
-                if (profile != null) {
-                    selectedSubscriptionId = null
-                    viewModel.addProfile(profile)
-                    scope.launch {
-                        snackbarHostState.showSnackbar(
-                            context.getString(R.string.profiles_import_deep_link_success, profile.name)
-                        )
-                    }
-                } else {
-                    showErrorDialog = context.getString(R.string.profiles_import_failed_general)
-                }
+        if (result.resultCode != android.app.Activity.RESULT_OK) {
+            scope.launch {
+                snackbarHostState.showSnackbar(
+                    context.getString(R.string.profiles_qr_scan_cancelled)
+                )
             }
+            return@rememberLauncherForActivityResult
         }
+        val text = result.data?.getStringExtra(ScannerActivity.EXTRA_SCAN_RESULT)?.trim()
+        if (text.isNullOrBlank()) {
+            scope.launch {
+                snackbarHostState.showSnackbar(
+                    context.getString(R.string.profiles_qr_scan_no_code)
+                )
+            }
+            return@rememberLauncherForActivityResult
+        }
+        val detectedUrl = ProfilesViewModel.extractWebUrl(text)
+        if (!detectedUrl.isNullOrEmpty()) {
+            viewModel.openAddSubscriptionDialog(initialUrl = detectedUrl)
+            return@rememberLauncherForActivityResult
+        }
+        val imported = runCatching { GooseRelayProtocol.parseMultiple(text) }.getOrNull()
+        if (imported.isNullOrEmpty()) {
+            scope.launch {
+                snackbarHostState.showSnackbar(
+                    context.getString(R.string.profiles_invalid_link_msg)
+                )
+            }
+            return@rememberLauncherForActivityResult
+        }
+        selectedSubscriptionId = null
+        viewModel.addProfiles(imported)
+        val message = if (imported.size == 1) {
+            context.getString(R.string.profiles_import_deep_link_success, imported.first().name)
+        } else {
+            context.getString(R.string.profiles_imported_count_msg, imported.size)
+        }
+        scope.launch { snackbarHostState.showSnackbar(message) }
     }
 
     Scaffold(
@@ -323,26 +369,10 @@ fun ProfilesScreen(
                                 },
                                 onClick = {
                                     menuExpanded = false
-                                    val text = clipboardManager.getText()?.text?.trim()
-                                    val detectedUrl = ProfilesViewModel.extractWebUrl(text)
-                                    if (!detectedUrl.isNullOrEmpty()) {
-                                        pendingImportUrl = detectedUrl
-                                    } else if (!text.isNullOrBlank()) {
-                                        val profile = GooseRelayProtocol.parse(text) ?: ProfileJsonParser.parse(text)
-                                        if (profile != null) {
-                                            selectedSubscriptionId = null
-                                            viewModel.addProfile(profile)
-                                            scope.launch {
-                                                snackbarHostState.showSnackbar(
-                                                    context.getString(R.string.profiles_import_deep_link_success, profile.name)
-                                                )
-                                            }
-                                        } else {
-                                            showErrorDialog = context.getString(R.string.profiles_import_failed_general)
-                                        }
-                                    } else {
-                                        showErrorDialog = context.getString(R.string.global_clipboard_empty_msg)
-                                    }
+                                    val clip = clipboardManager.getText()?.text?.trim().orEmpty()
+                                    initialImportText = clip
+                                    importDialogSession++
+                                    showImportProfilesDialog = true
                                 }
                             )
                             DropdownMenuItem(
@@ -401,8 +431,17 @@ fun ProfilesScreen(
                         stringResource(R.string.profiles_empty_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MdvColor.OnSurfaceVariant,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        textAlign = TextAlign.Center
                     )
+                    Spacer(modifier = Modifier.height(MdvSpace.S2))
+                    FilledTonalButton(
+                        onClick = {
+                            editingId = null
+                            showEditor = true
+                        }
+                    ) {
+                        Text(stringResource(R.string.profiles_create))
+                    }
                 }
             }
         } else {
@@ -607,70 +646,45 @@ fun ProfilesScreen(
 
     val shareQrProfile = profiles.find { it.id == shareQrProfileId }
     if (shareQrProfile != null) {
-        val shareUrl = remember(shareQrProfile) {
-            val json = ConfigGenerator.exportProfileJson(shareQrProfile)
-            val base64 = Base64.encodeToString(json.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
-            "goose-relay://$base64"
-        }
-        val qrBitmap by produceState<Bitmap?>(initialValue = null, shareUrl) {
-            value = withContext(Dispatchers.Default) {
-                runCatching { QrCodeUtil.encodeAsBitmap(shareUrl, sizePx = 800) }.getOrNull()
-            }
-        }
-        AlertDialog(
-            onDismissRequest = { shareQrProfileId = null },
-            title = { Text(stringResource(R.string.profiles_share_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(MdvSpace.S2)) {
-                    Text(
-                        text = shareQrProfile.name,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    if (qrBitmap != null) {
-                        Box(
-                            modifier = Modifier
-                                .size(200.dp)
-                                .clip(RoundedCornerShape(MdvRadius.Lg))
-                                .background(MdvColor.QrBackground)
-                                .padding(MdvSpace.S2),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Image(
-                                bitmap = qrBitmap!!.asImageBitmap(),
-                                contentDescription = stringResource(R.string.profiles_share_qr_cd),
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
-                    }
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        OutlinedTextField(
-                            value = shareUrl,
-                            onValueChange = {},
-                            readOnly = true,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(100.dp),
-                            maxLines = 4,
-                            textStyle = LocalTextStyle.current.copy(
-                                textDirection = TextDirection.Ltr,
-                                textAlign = TextAlign.Start
-                            )
-                        )
-                    }
-                }
+        ShareProfileDialog(
+            profile = shareQrProfile,
+            onShareError = {
+                showErrorDialog = context.getString(R.string.profiles_import_failed_general)
             },
-            confirmButton = {
-                TextButton(onClick = { shareQrProfileId = null }) {
-                    Text(stringResource(R.string.action_ok))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { shareQrProfileId = null }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            }
+            onDismiss = { shareQrProfileId = null }
         )
+    }
+
+    if (showImportProfilesDialog) {
+        key(importDialogSession) {
+            ImportProfilesDialog(
+                initialText = initialImportText,
+                onImport = { imported ->
+                    selectedSubscriptionId = null
+                    viewModel.addProfiles(imported)
+                    showImportProfilesDialog = false
+                    initialImportText = ""
+                    val message = if (imported.size == 1) {
+                        context.getString(
+                            R.string.profiles_import_deep_link_success,
+                            imported.first().name
+                        )
+                    } else {
+                        context.getString(R.string.profiles_imported_count_msg, imported.size)
+                    }
+                    scope.launch { snackbarHostState.showSnackbar(message) }
+                },
+                onSwitchToSubscription = { url ->
+                    showImportProfilesDialog = false
+                    initialImportText = ""
+                    viewModel.openAddSubscriptionDialog(initialUrl = url)
+                },
+                onDismiss = {
+                    showImportProfilesDialog = false
+                    initialImportText = ""
+                }
+            )
+        }
     }
 
     if (addSubscriptionState.visible) {
@@ -680,22 +694,6 @@ fun ProfilesScreen(
             onUrlChange = viewModel::onSubscriptionUrlChange,
             onSubmit = { viewModel.submitSubscription(context) },
             onDismiss = viewModel::dismissAddSubscriptionDialog
-        )
-    }
-
-    pendingImportUrl?.let { url ->
-        UrlChoiceDialog(
-            url = url,
-            onAddSubscription = {
-                pendingImportUrl = null
-                viewModel.openAddSubscriptionDialog(initialUrl = url)
-            },
-            onImportSingleProfile = {
-                pendingImportUrl = null
-                selectedSubscriptionId = null
-                viewModel.importProfileFromUrl(url, context)
-            },
-            onDismiss = { pendingImportUrl = null }
         )
     }
 
@@ -1019,6 +1017,340 @@ private fun ScriptKeysEditor(
 }
 
 @Composable
+private fun ImportProfilesDialog(
+    initialText: String,
+    onImport: (List<ProfileEntity>) -> Unit,
+    onSwitchToSubscription: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
+    var rawText by rememberSaveable { mutableStateOf(initialText) }
+    var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var detectedSubscriptionUrl by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val dialogQrScanner = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            val scanned = result.data?.getStringExtra(ScannerActivity.EXTRA_SCAN_RESULT)?.trim()
+            if (!scanned.isNullOrBlank()) {
+                rawText = if (rawText.isBlank()) scanned else "$rawText\n$scanned"
+                errorMessage = null
+                detectedSubscriptionUrl = null
+            } else {
+                errorMessage = context.getString(R.string.profiles_qr_scan_no_code)
+            }
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.profiles_import_dialog_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(MdvSpace.S2)) {
+                OutlinedTextField(
+                    value = rawText,
+                    onValueChange = {
+                        rawText = it
+                        errorMessage = null
+                        detectedSubscriptionUrl = null
+                    },
+                    placeholder = {
+                        Text(
+                            text = stringResource(R.string.profiles_import_dialog_hint),
+                            style = LocalTextStyle.current.copy(
+                                textDirection = TextDirection.ContentOrRtl
+                            )
+                        )
+                    },
+                    trailingIcon = if (rawText.isNotEmpty()) {
+                        {
+                            IconButton(
+                                onClick = {
+                                    rawText = ""
+                                    errorMessage = null
+                                    detectedSubscriptionUrl = null
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Clear,
+                                    contentDescription = stringResource(R.string.profiles_clear_input_cd)
+                                )
+                            }
+                        }
+                    } else {
+                        null
+                    },
+                    isError = errorMessage != null,
+                    textStyle = LocalTextStyle.current.copy(
+                        textDirection = TextDirection.Ltr,
+                        textAlign = TextAlign.Start
+                    ),
+                    maxLines = 8,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(140.dp)
+                )
+                errorMessage?.let { msg ->
+                    Text(
+                        text = msg,
+                        color = MdvColor.Error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                    )
+                }
+                detectedSubscriptionUrl?.let { url ->
+                    FilledTonalButton(
+                        onClick = { onSwitchToSubscription(url) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.CloudDownload,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(MdvSpace.S2))
+                        Text(stringResource(R.string.profiles_import_switch_to_subscription_btn))
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(MdvSpace.S2)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            val clip = clipboardManager.getText()?.text?.trim().orEmpty()
+                            if (clip.isNotBlank()) {
+                                rawText = if (rawText.isBlank()) clip else "$rawText\n$clip"
+                                errorMessage = null
+                                detectedSubscriptionUrl = null
+                            } else {
+                                errorMessage = context.getString(R.string.profiles_clipboard_empty_msg)
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.ContentPaste,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(MdvSpace.S1))
+                        Text(
+                            text = stringResource(R.string.profiles_import_dialog_paste),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                textDirection = TextDirection.ContentOrRtl
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            dialogQrScanner.launch(Intent(context, ScannerActivity::class.java))
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.QrCodeScanner,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(MdvSpace.S1))
+                        Text(
+                            text = stringResource(R.string.profiles_import_dialog_scan_qr),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                textDirection = TextDirection.ContentOrRtl
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (rawText.isBlank()) {
+                        errorMessage = context.getString(R.string.profiles_invalid_link_msg)
+                        detectedSubscriptionUrl = null
+                        return@Button
+                    }
+                    val subUrl = ProfilesViewModel.extractWebUrl(rawText)
+                    if (!subUrl.isNullOrEmpty()) {
+                        errorMessage = context.getString(R.string.profiles_import_is_subscription_error)
+                        detectedSubscriptionUrl = subUrl
+                        return@Button
+                    }
+                    runCatching { GooseRelayProtocol.parseMultiple(rawText) }
+                        .onSuccess { onImport(it) }
+                        .onFailure {
+                            errorMessage = it.message ?: context.getString(R.string.profiles_invalid_link_msg)
+                            detectedSubscriptionUrl = null
+                        }
+                }
+            ) {
+                Text(stringResource(R.string.btn_import))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    )
+}
+
+@Composable
+private fun QrShareDialog(
+    title: String,
+    url: String,
+    qrContentDescription: String,
+    clipboardLabel: String,
+    subtitle: String? = null,
+    onShare: (() -> Unit)? = null,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val qrBitmap by produceState<Bitmap?>(initialValue = null, url) {
+        value = withContext(Dispatchers.Default) {
+            runCatching { QrCodeUtil.encodeAsBitmap(url, sizePx = 800) }.getOrNull()
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(MdvSpace.S2)) {
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                if (qrBitmap != null) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(200.dp)
+                                .clip(RoundedCornerShape(MdvRadius.Lg))
+                                .background(MdvColor.QrBackground)
+                                .padding(MdvSpace.S2),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Image(
+                                bitmap = qrBitmap!!.asImageBitmap(),
+                                contentDescription = qrContentDescription,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
+                }
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    OutlinedTextField(
+                        value = url,
+                        onValueChange = {},
+                        readOnly = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(100.dp),
+                        maxLines = 4,
+                        textStyle = LocalTextStyle.current.copy(
+                            textDirection = TextDirection.Ltr,
+                            textAlign = TextAlign.Start
+                        )
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(MdvSpace.S2)) {
+                TextButton(
+                    onClick = {
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        cm?.setPrimaryClip(ClipData.newPlainText(clipboardLabel, url))
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.profiles_share_copied),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                ) {
+                    Text(stringResource(R.string.btn_copy))
+                }
+                if (onShare != null) {
+                    Button(onClick = onShare) {
+                        Text(stringResource(R.string.action_share))
+                    }
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(if (onShare != null) R.string.action_cancel else R.string.action_close))
+            }
+        }
+    )
+}
+
+@Composable
+private fun ShareProfileDialog(
+    profile: ProfileEntity,
+    onShareError: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val shareUrl = remember(profile) {
+        val json = ConfigGenerator.exportProfileJson(profile)
+        val base64 = Base64.encodeToString(json.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+        "goose-relay://$base64"
+    }
+    QrShareDialog(
+        title = stringResource(R.string.profiles_share_title),
+        url = shareUrl,
+        subtitle = profile.name,
+        qrContentDescription = stringResource(R.string.profiles_share_qr_cd),
+        clipboardLabel = profile.name,
+        onShare = {
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, profile.name)
+                putExtra(Intent.EXTRA_TEXT, shareUrl)
+            }
+            val chooser = Intent.createChooser(sendIntent, context.getString(R.string.profiles_share_title))
+            try {
+                context.startActivity(chooser)
+            } catch (_: ActivityNotFoundException) {
+                onShareError()
+            }
+        },
+        onDismiss = onDismiss
+    )
+}
+
+@Composable
+private fun SubscriptionQrDialog(
+    subscription: SubscriptionEntity,
+    onDismiss: () -> Unit
+) {
+    val subLabel = subscription.name.ifBlank { stringResource(R.string.subscriptions_default_name) }
+    QrShareDialog(
+        title = stringResource(R.string.subscriptions_share_qr),
+        url = subscription.url,
+        subtitle = subLabel,
+        qrContentDescription = stringResource(R.string.a11y_subscription_share_qr, subLabel),
+        clipboardLabel = subLabel,
+        onDismiss = onDismiss
+    )
+}
+
+@Composable
 private fun AddSubscriptionDialog(
     state: ProfilesViewModel.AddSubscriptionState,
     onNameChange: (String) -> Unit,
@@ -1026,28 +1358,29 @@ private fun AddSubscriptionDialog(
     onSubmit: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
     val working = stringResource(R.string.a11y_working)
+    val subQrLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            val scanned = result.data?.getStringExtra(ScannerActivity.EXTRA_SCAN_RESULT)?.trim()
+            if (!scanned.isNullOrBlank()) {
+                onUrlChange(ProfilesViewModel.extractWebUrl(scanned) ?: scanned)
+            }
+        }
+    }
     AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                stringResource(R.string.subscriptions_add),
-                modifier = if (state.submitting) {
-                    Modifier.semantics {
-                        stateDescription = working
-                        liveRegion = LiveRegionMode.Polite
-                    }
-                } else {
-                    Modifier
-                }
-            )
-        },
+        onDismissRequest = { if (!state.submitting) onDismiss() },
+        title = { Text(stringResource(R.string.subscriptions_add)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(MdvSpace.S2)) {
                 OutlinedTextField(
                     value = state.name,
                     onValueChange = onNameChange,
                     label = { Text(stringResource(R.string.subscriptions_name_hint)) },
+                    placeholder = { Text(stringResource(R.string.subscriptions_name_placeholder)) },
+                    enabled = !state.submitting,
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
@@ -1055,6 +1388,22 @@ private fun AddSubscriptionDialog(
                     value = state.url,
                     onValueChange = onUrlChange,
                     label = { Text(stringResource(R.string.subscriptions_url_hint)) },
+                    placeholder = { Text(stringResource(R.string.subscriptions_url_placeholder)) },
+                    trailingIcon = {
+                        IconButton(
+                            onClick = {
+                                subQrLauncher.launch(Intent(context, ScannerActivity::class.java))
+                            },
+                            enabled = !state.submitting
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.QrCodeScanner,
+                                contentDescription = stringResource(R.string.subscriptions_scan_qr)
+                            )
+                        }
+                    },
+                    isError = state.errorRes != null,
+                    enabled = !state.submitting,
                     textStyle = LocalTextStyle.current.copy(
                         textDirection = TextDirection.Ltr,
                         textAlign = TextAlign.Left
@@ -1066,30 +1415,32 @@ private fun AddSubscriptionDialog(
                     Text(
                         stringResource(it),
                         color = MdvColor.Error,
+                        style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                    )
+                }
+                if (state.submitting) {
+                    LinearProgressIndicator(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = MdvSpace.S2)
+                            .semantics {
+                                contentDescription = working
+                                liveRegion = LiveRegionMode.Polite
+                            }
                     )
                 }
             }
         },
         confirmButton = {
-            Button(onClick = onSubmit, enabled = !state.submitting) {
-                if (state.submitting) {
-                    CircularProgressIndicator(
-                        modifier = Modifier
-                            .size(MdvSpace.S4)
-                            .semantics {
-                                contentDescription = working
-                            },
-                        strokeWidth = 2.dp,
-                        color = MdvColor.OnPrimary
-                    )
-                } else {
-                    Text(stringResource(R.string.subscriptions_add))
-                }
-            }
+            MdvPrimaryActionButton(
+                text = stringResource(R.string.btn_import),
+                enabled = state.url.isNotBlank() && !state.submitting,
+                onClick = onSubmit
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, enabled = !state.submitting) {
                 Text(stringResource(R.string.action_cancel))
             }
         }
@@ -1105,55 +1456,124 @@ private fun ManageSubscriptionsDialog(
     onDelete: (Long) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val working = stringResource(R.string.a11y_working)
+    val dateFormatter = remember { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()) }
+    var sharingSub by remember { mutableStateOf<SubscriptionEntity?>(null) }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.subscriptions_manage)) },
         text = {
-            if (subscriptions.isEmpty()) {
-                Text(stringResource(R.string.subscriptions_empty))
-            } else {
-                Column(
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(MdvSpace.S2)
-                ) {
-                    subscriptions.forEach { subscription ->
-                        MdvCardLow(modifier = Modifier.fillMaxWidth()) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(MdvSpace.S2),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .semantics(mergeDescendants = true) {}
+            Column(modifier = Modifier.fillMaxWidth()) {
+                if (isUpdating) {
+                    LinearProgressIndicator(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = MdvSpace.S2)
+                            .semantics {
+                                contentDescription = working
+                                liveRegion = LiveRegionMode.Polite
+                            }
+                    )
+                }
+                if (subscriptions.isEmpty()) {
+                    Text(stringResource(R.string.subscriptions_empty))
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 400.dp),
+                        verticalArrangement = Arrangement.spacedBy(MdvSpace.S2)
+                    ) {
+                        items(subscriptions, key = { it.id }) { subscription ->
+                            val subLabel = subscription.name.ifBlank {
+                                stringResource(R.string.subscriptions_default_name)
+                            }
+                            val formattedDate = if (subscription.lastUpdated > 0L) {
+                                dateFormatter.format(Date(subscription.lastUpdated))
+                            } else {
+                                "-"
+                            }
+                            MdvCardLow(modifier = Modifier.fillMaxWidth()) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(MdvSpace.S2),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(subscription.name)
-                                    Text(
-                                        stringResource(
-                                            R.string.subscriptions_profile_count,
-                                            profileCounts[subscription.id] ?: 0
-                                        ),
-                                        color = MdvColor.OnSurfaceVariant
-                                    )
-                                }
-                                val subLabel = subscription.name.ifBlank { stringResource(R.string.subscriptions_default_name) }
-                                IconButton(
-                                    onClick = { onRefresh(subscription.id) },
-                                    enabled = !isUpdating
-                                ) {
-                                    Icon(
-                                        Icons.Filled.Refresh,
-                                        contentDescription = stringResource(R.string.a11y_subscription_refresh, subLabel)
-                                    )
-                                }
-                                IconButton(
-                                    onClick = { onDelete(subscription.id) },
-                                    enabled = !isUpdating
-                                ) {
-                                    Icon(
-                                        Icons.Filled.Delete,
-                                        contentDescription = stringResource(R.string.a11y_profile_delete, subLabel)
-                                    )
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .semantics(mergeDescendants = true) {}
+                                    ) {
+                                        Text(
+                                            text = subLabel,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = subscription.url,
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                textDirection = TextDirection.Ltr,
+                                                textAlign = TextAlign.Start
+                                            ),
+                                            color = MdvColor.OnSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = stringResource(
+                                                R.string.subscriptions_last_updated,
+                                                formattedDate
+                                            ),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MdvColor.OnSurfaceVariant
+                                        )
+                                        Text(
+                                            text = stringResource(
+                                                R.string.subscriptions_profile_count,
+                                                profileCounts[subscription.id] ?: 0
+                                            ),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MdvColor.OnSurfaceVariant
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { sharingSub = subscription },
+                                        enabled = !isUpdating
+                                    ) {
+                                        Icon(
+                                            Icons.Filled.QrCode2,
+                                            contentDescription = stringResource(
+                                                R.string.a11y_subscription_share_qr,
+                                                subLabel
+                                            )
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { onRefresh(subscription.id) },
+                                        enabled = !isUpdating
+                                    ) {
+                                        Icon(
+                                            Icons.Filled.Sync,
+                                            contentDescription = stringResource(
+                                                R.string.a11y_subscription_refresh,
+                                                subLabel
+                                            )
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { onDelete(subscription.id) },
+                                        enabled = !isUpdating
+                                    ) {
+                                        Icon(
+                                            Icons.Filled.Delete,
+                                            contentDescription = stringResource(
+                                                R.string.a11y_profile_delete,
+                                                subLabel
+                                            ),
+                                            tint = MdvColor.Error
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1163,71 +1583,15 @@ private fun ManageSubscriptionsDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_ok))
+                Text(stringResource(R.string.action_close))
             }
         }
     )
-}
 
-@Composable
-private fun UrlChoiceDialog(
-    url: String,
-    onAddSubscription: () -> Unit,
-    onImportSingleProfile: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.profiles_url_choice_dialog_title)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(MdvSpace.S2)
-            ) {
-                Text(stringResource(R.string.profiles_url_choice_dialog_desc))
-                Text(
-                    text = url,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        textDirection = TextDirection.Ltr,
-                        textAlign = TextAlign.Left
-                    ),
-                    color = MdvColor.Primary,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        },
-        confirmButton = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(MdvSpace.S2)
-            ) {
-                Button(
-                    onClick = onAddSubscription,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(
-                        Icons.Filled.CloudDownload,
-                        contentDescription = null,
-                        modifier = Modifier.size(MdvSpace.S4)
-                    )
-                    Spacer(modifier = Modifier.width(MdvSpace.S2))
-                    Text(stringResource(R.string.profiles_import_as_subscription_btn))
-                }
-                OutlinedButton(
-                    onClick = onImportSingleProfile,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(stringResource(R.string.profiles_import_as_single_profile_btn))
-                }
-                TextButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            }
-        },
-        dismissButton = null
-    )
+    sharingSub?.let { sub ->
+        SubscriptionQrDialog(
+            subscription = sub,
+            onDismiss = { sharingSub = null }
+        )
+    }
 }
