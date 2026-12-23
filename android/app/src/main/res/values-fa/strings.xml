@@ -230,4 +230,20 @@
     <string name="profiles_url_choice_dialog_desc">این پیوند با &#x2066;http(s)&#x2069; شروع می‌شود. آیا می‌خواهید آن را به عنوان لینک اشتراک (پیشنهادی) اضافه کنید یا به عنوان فایل &#x2066;JSON&#x2069; یک پروفایل تکی وارد شود؟</string>
     <string name="profiles_import_as_subscription_btn">افزودن به عنوان اشتراک</string>
     <string name="profiles_import_as_single_profile_btn">فایل &#x2066;JSON&#x2069; پروفایل تکی</string>
+    <!-- Spoken by TalkBack only -->
+    <string name="a11y_expanded">باز</string>
+    <string name="a11y_collapsed">بسته</string>
+    <string name="a11y_working">در حال انجام</string>
+    <string name="a11y_cancel_connection">لغو اتصال</string>
+    <string name="a11y_profile_share">اشتراک‌گذاری %1$s</string>
+    <string name="a11y_profile_edit">ویرایش %1$s</string>
+    <string name="a11y_profile_delete">حذف %1$s</string>
+    <string name="a11y_subscription_refresh">بروزرسانی %1$s</string>
+    <string name="a11y_delete_script_key">حذف کلید اسکریپت %1$s</string>
+    <string name="a11y_download_stats">دانلود: %1$s، مجموع %2$s</string>
+    <string name="a11y_upload_stats">آپلود: %1$s، مجموع %2$s</string>
+    <string name="a11y_credentials_label">اطلاعات ورود: %1$s</string>
+    <string name="a11y_sessions_stats">نشست‌ها: %1$d باز، %2$d بسته</string>
+    <string name="a11y_polls_stats">درخواست‌ها: %1$d موفق، %2$d ناموفق</string>
+    <string name="a11y_core_traffic_stats">ترافیک هسته: %1$s خروجی، %2$s ورودی</string>
 </resources>

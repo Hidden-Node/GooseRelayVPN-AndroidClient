@@ -230,4 +230,20 @@
     <string name="profiles_url_choice_dialog_desc">该链接以 http(s) 开头。您是要将其添加为订阅源（推荐），还是作为单个配置文件 JSON 导入？</string>
     <string name="profiles_import_as_subscription_btn">添加为订阅</string>
     <string name="profiles_import_as_single_profile_btn">单个配置 JSON</string>
+    <!-- Spoken by TalkBack only -->
+    <string name="a11y_expanded">已展开</string>
+    <string name="a11y_collapsed">已折叠</string>
+    <string name="a11y_working">处理中</string>
+    <string name="a11y_cancel_connection">取消连接</string>
+    <string name="a11y_profile_share">分享 %1$s</string>
+    <string name="a11y_profile_edit">编辑 %1$s</string>
+    <string name="a11y_profile_delete">删除 %1$s</string>
+    <string name="a11y_subscription_refresh">刷新 %1$s</string>
+    <string name="a11y_delete_script_key">删除脚本密钥 %1$s</string>
+    <string name="a11y_download_stats">下载：%1$s，总计 %2$s</string>
+    <string name="a11y_upload_stats">上传：%1$s，总计 %2$s</string>
+    <string name="a11y_credentials_label">凭据：%1$s</string>
+    <string name="a11y_sessions_stats">会话：%1$d 已打开，%2$d 已关闭</string>
+    <string name="a11y_polls_stats">轮询：%1$d 成功，%2$d 失败</string>
+    <string name="a11y_core_traffic_stats">核心流量：出站 %1$s，入站 %2$s</string>
 </resources>

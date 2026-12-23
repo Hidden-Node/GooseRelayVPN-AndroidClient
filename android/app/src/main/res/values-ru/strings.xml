@@ -230,4 +230,20 @@
     <string name="profiles_url_choice_dialog_desc">Ссылка начинается с http(s). Добавить ее как подписку (рекомендуется) или импортировать как JSON одного профиля?</string>
     <string name="profiles_import_as_subscription_btn">Добавить как подписку</string>
     <string name="profiles_import_as_single_profile_btn">JSON одного профиля</string>
+    <!-- Spoken by TalkBack only -->
+    <string name="a11y_expanded">Развёрнуто</string>
+    <string name="a11y_collapsed">Свёрнуто</string>
+    <string name="a11y_working">Выполняется</string>
+    <string name="a11y_cancel_connection">Отменить подключение</string>
+    <string name="a11y_profile_share">Поделиться %1$s</string>
+    <string name="a11y_profile_edit">Изменить %1$s</string>
+    <string name="a11y_profile_delete">Удалить %1$s</string>
+    <string name="a11y_subscription_refresh">Обновить %1$s</string>
+    <string name="a11y_delete_script_key">Удалить ключ скрипта %1$s</string>
+    <string name="a11y_download_stats">Загрузка: %1$s, всего %2$s</string>
+    <string name="a11y_upload_stats">Отправка: %1$s, всего %2$s</string>
+    <string name="a11y_credentials_label">Учётные данные: %1$s</string>
+    <string name="a11y_sessions_stats">Сессии: %1$d открыто, %2$d закрыто</string>
+    <string name="a11y_polls_stats">Опросы: %1$d успешно, %2$d с ошибкой</string>
+    <string name="a11y_core_traffic_stats">Трафик ядра: %1$s исходящий, %2$s входящий</string>
 </resources>
