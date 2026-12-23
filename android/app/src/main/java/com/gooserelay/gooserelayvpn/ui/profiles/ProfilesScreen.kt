@@ -1048,7 +1048,12 @@ private fun ImportProfilesDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.profiles_import_dialog_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(MdvSpace.S2)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(MdvSpace.S2)
+            ) {
                 OutlinedTextField(
                     value = rawText,
                     onValueChange = {
@@ -1223,7 +1228,12 @@ private fun QrShareDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(MdvSpace.S2)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(MdvSpace.S2)
+            ) {
                 if (!subtitle.isNullOrBlank()) {
                     Text(
                         text = subtitle,
