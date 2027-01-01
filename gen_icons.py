@@ -1,5 +1,4 @@
 import os
-import sys
 from PIL import Image, ImageDraw
 
 def create_rounded_rect(size, radius, fill_color):
