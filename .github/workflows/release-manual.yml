@@ -95,8 +95,10 @@ jobs:
 
           for apk in android/app/build/outputs/apk/release/*.apk; do
             filename=$(basename "$apk")
-            if [[ "$filename" == "app-universal-release.apk" ]]; then
+            if [[ "$filename" == "GooseRelayVPN.apk" || "$filename" == "app-universal-release.apk" ]]; then
               suffix="universal"
+            elif [[ "$filename" =~ ^GooseRelayVPN-(.+)\.apk$ ]]; then
+              suffix="${BASH_REMATCH[1]}"
             else
               suffix=$(echo "$filename" | sed -E 's|^app-(.*)-release\.apk$|\1|')
             fi
